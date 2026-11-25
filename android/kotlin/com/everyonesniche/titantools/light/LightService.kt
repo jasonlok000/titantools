@@ -84,6 +84,17 @@ class LightService : Service(), SensorEventListener {
         }
     }
 
+    // The screen-on broadcast can arrive while the display is still turning on, so the check read "off" and stayed off until
+    // the screen next turned off (owner, 2026-11-25: "Off: screen is off" with the screen on). The display's own state
+    // changes are followed too, so a late "on" is caught.
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) worker.post { if (screenIsOn() != screenOn) screenChanged() }
+        }
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+    }
+
     private val evaluate = Runnable { evaluate() }
 
     override fun onCreate() {
@@ -100,6 +111,7 @@ class LightService : Service(), SensorEventListener {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
         }, RECEIVER_NOT_EXPORTED)
+        getSystemService(DisplayManager::class.java)?.registerDisplayListener(displayListener, worker)
         stopListening = listOf(
             Shizuku.listen { worker.post(evaluate) },
             Link.listen { worker.post(evaluate) },
@@ -473,6 +485,7 @@ class LightService : Service(), SensorEventListener {
         LightLog.write("service destroyed")
         stopListening.forEach { it() }
         try { unregisterReceiver(screenReceiver) } catch (ignored: Exception) {}
+        try { getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener) } catch (ignored: Exception) {}
         unregisterSensor()
         worker.removeCallbacksAndMessages(null)
         worker.post {
