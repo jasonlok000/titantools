@@ -26,6 +26,7 @@ class CreateShortcutActivity : Activity() {
         }
         list.addView(row("TitanTools shortcut", 24f, ORANGE, null))
         for ((action, label) in TriggerActivity.ACTIONS) list.addView(row(label, 20f, CREAM) { done(action, null, label, ICONS[action]!!) })
+        for ((id, label) in Toggles.LABELS) list.addView(row(label, 20f, CREAM) { done("set:$id", null, label, R.mipmap.ic_launcher) })
         for (entry in WidgetButton.all(this)) list.addView(row(entry.name, 20f, CREAM) { done("widget", entry.id, entry.name, R.mipmap.widget_icon) })
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(list) })
     }

@@ -47,12 +47,12 @@ export default function Home() {
     </Section>
 
     <Section title="Keys for actions">
-      <Field label="Hold a letter to open an app or run an action" href="/remap">
+      <Field label="Hold a key to open an app or run an action" href="/remap">
         {s.remap.on ? `${s.remap.keys.filter(k => k.hold).length} set` : "Off"}</Field>
     </Section>
 
     <Section title="Shortcuts">
-      <Field label="Switch layout, rotate, flashlight and more" href="/shortcuts">{shortcuts ? `${shortcuts} on` : "None on"}</Field>
+      <Field label="Switch layout, rotate, flashlight, widget buttons" href="/shortcuts">{shortcuts ? `${shortcuts} on` : "None on"}</Field>
     </Section>
 
     {s.oldApps.length > 0 && <Section title="Remove the old apps">

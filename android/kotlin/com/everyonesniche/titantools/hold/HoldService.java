@@ -225,25 +225,28 @@ public final class HoldService extends AccessibilityService
         return consume;
     }
 
-    /** You're typing: a text field has the focus, or TitanKeys said it's typing in the last 3 seconds. Then holds stay TitanKeys'. */
+    /**
+     * You're typing, so holds stay the keyboard's (RemapRule.typing): a text field is connected, or TitanKeys is the keyboard
+     * and its link says its window is open (exact typing in terminals and remote desktops, which report no text field, #8).
+     * TitanKeys' typing messages alone don't count: older TitanKeys sent one for every key, even in apps with no field.
+     */
     private boolean typing() {
         // A text field is connected: input started for a text class field (TYPE_NULL and fallback connections don't count).
-        // TitanKeys' TYPING messages aren't used: TitanKeys sends one for every key it gets, including the clicks TitanTools
-        // lets through or sends again, so they made holds stand down in apps with no field at all.
         // Any field you type into: text, number, phone or date (Hold Symbols itself stays text-only through editorActive).
         boolean field = (lastInputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_NULL && input != null && input.getCurrentInputStarted();
-        // The launcher's empty search box (TitanKeys' kind "home") isn't typing, until something is typed in it.
-        return field && !com.everyonesniche.titantools.core.Link.INSTANCE.current(this).getOnHome();
+        return RemapRule.INSTANCE.typing(field, titanKeysSelected, com.everyonesniche.titantools.core.Link.INSTANCE.current(this));
     }
 
-    /** The facts behind a key action decision, for the log. Never which letter. */
+    /** The facts behind a key action decision, for the log. Never which letter or number. */
     private String facts(int key, KeyEvent e) {
         com.everyonesniche.titantools.light.LightRule.Link link = com.everyonesniche.titantools.core.Link.INSTANCE.current(this);
         long now = System.currentTimeMillis();
         String typed = link.getTypedAt() > 0 ? ((now - link.getTypedAt()) / 1000.0) + "s" : "never";
-        return "key=" + (key == KeyRemap.BACK ? "Back" : "letter")
+        String last = link.getLastAt() > 0 ? ((now - link.getLastAt()) / 1000.0) + "s" : "never";
+        return "key=" + RemapRule.INSTANCE.kind(key)
                 + " field=" + new String[]{"none", "text", "number", "phone", "date"}[Math.min(4, lastInputType & InputType.TYPE_MASK_CLASS)] + " inputType=0x" + Integer.toHexString(lastInputType)
                 + " started=" + (input != null && input.getCurrentInputStarted())
+                + " titanKeys=" + titanKeysSelected + " titanKeysOpen=" + link.getTyping() + " lastLink=" + last
                 + " titanKeysTyped=" + typed + " home=" + link.getOnHome() + (link.getTypedAt() == link.getLastAt() ? "" : " (last was a field opening)")
                 + " shizuku=" + KeyInjector.INSTANCE.ready() + " screen=" + screenUsable + " hold=" + remapHold + "ms";
     }
@@ -258,7 +261,7 @@ public final class HoldService extends AccessibilityService
     }
 
     /**
-     * Keys for actions: hold a letter for its action, only while no text field is open. A click is never changed.
+     * Keys for actions: hold a key for its action, only while you're not typing. A click is never changed.
      * With Shizuku the press is held back: the hold timer runs the action (and the release is taken), or on an earlier release
      * the click is sent again (KeyInjector). Without Shizuku the press goes on to the app (it can't be sent later); the repeats
      * are taken and the action runs at the hold time.
@@ -288,7 +291,7 @@ public final class HoldService extends AccessibilityService
             String hold = remapMap.get(key);
             if (!remapOn || hold == null) return null;
             String why = modified(e) ? "a modifier is down" : !screenUsable ? "screen off or locked"
-                    : typing() ? "a text field is connected" : null;
+                    : typing() ? "you're typing (a text field, or TitanKeys is open)" : null;
             if (why != null) {
                 log("key action stood down", why + ": " + facts(key, e));
                 return null;

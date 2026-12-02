@@ -4,9 +4,9 @@ Small tools for the Unihertz Titan 2 Elite, in one app. Turn on the ones you wan
 
 - **Keyboard light**: lights the keys when it's dark, or only while you type. With TitanKeys as your keyboard, it knows when you're typing or swiping.
 - **Hold Symbols**: hold a letter to type the symbol printed on it. It steps aside while TitanKeys is your keyboard, which does holds itself.
-- **Keys for actions**: hold a letter, A to Z, outside text boxes, to open an app or run an action. With Shizuku, a quick press still types as usual. Without Shizuku, a held letter's first press still types before its action runs.
+- **Keys for actions**: hold a key (a letter, Space, Enter, Backspace, Back, and number or punctuation keys where the keyboard has them) while you're not typing, to open an app or run an action: TitanTools' tools, the keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, media and volume, or a panel for Wi-Fi, Bluetooth and the rest. With Shizuku, a quick press still types as usual. Without Shizuku, a held key's first press still goes through before its action runs.
 - **Scale Toggle**: a long press of the side button flips between phone layout (300 DPI) and tablet layout.
-- **Shortcuts**: switch layout, rotate, flashlight, Night mode, Play/Pause, Kill app and widget buttons, for the phone's Shortcut keys.
+- **Shortcuts**: switch layout, rotate, flashlight, Night mode, Play/Pause, Kill app and widget buttons, for keys to hold, and as Android shortcuts.
 
 It takes the place of NightKeys, Scale Toggle and Titan Hold Symbols. If you have those, TitanTools offers to remove them.
 
@@ -22,7 +22,7 @@ While it's on, TitanTools runs the phone's own key light settings (`keyboard_led
 
 ## The link with TitanKeys
 
-TitanKeys sends an explicit broadcast to `com.everyonesniche.titantools`: action `com.everyonesniche.titantools.action.TYPING`, boolean extra `typing`, long extra `at` (System.currentTimeMillis()), and string extra `kind`, with `sendBroadcast(intent, LINK)`. `kind` says what the message is about: `field` (a text box opened), `typing` (a key, a swipe or a touchpad touch) or `home` (the home launcher's own empty search box, which doesn't count as typing). Older TitanKeys sends no `kind`. Both apps declare and use the signature permission `com.everyonesniche.titantools.permission.LINK`. A message in the last 10 minutes means the link is alive. The light then follows Keyboard light's settings (the keys stay lit 5 seconds after you stop typing, unless you change Stay lit after), and hold-a-letter actions don't fire while you type.
+TitanKeys sends an explicit broadcast to `com.everyonesniche.titantools`: action `com.everyonesniche.titantools.action.TYPING`, boolean extra `typing`, long extra `at` (System.currentTimeMillis()), and string extra `kind`, with `sendBroadcast(intent, LINK)`. `kind` says what the message is about: `field` (a text box opened), `typing` (a key, a swipe or a touchpad touch) or `home` (the home launcher's own empty search box, which doesn't count as typing). Older TitanKeys sends no `kind`. Both apps declare and use the signature permission `com.everyonesniche.titantools.permission.LINK`. A message in the last 10 minutes means the link is alive. The light then follows Keyboard light's settings (the keys stay lit 5 seconds after you stop typing, unless you change Stay lit after), and hold-a-key actions don't fire while you type, or while TitanKeys' window is open (exact typing in terminals included).
 
 ## Build
 

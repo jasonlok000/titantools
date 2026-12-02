@@ -8,14 +8,19 @@ import com.everyonesniche.titantools.rotate.RotateActivity
 import com.everyonesniche.titantools.scale.ScaleActivity
 
 /**
- * Where the helper apps (Rotate, Flashlight, Widget 1 …) and TitanTools' Android shortcuts land. Only apps signed with the
+ * Where TitanTools' Android shortcuts land, and the retired helper apps (Rotate, Flashlight, Widget 1 …) still installed. Only apps signed with the
  * same key can open it (com.everyonesniche.titantools.permission.TRIGGER). It passes the action on and closes, with no screen.
  */
 class TriggerActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         @Suppress("DEPRECATION") overridePendingTransition(0, 0)
-        if (state == null) target(this, intent)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (state == null) {
+            val action = intent.getStringExtra(EXTRA_ACTION)
+            // The simple toggles (#11) run right here; the rest open their own screenless activity.
+            if (action != null && action.startsWith("set:")) Toggles.run(this, action.removePrefix("set:"))
+            else target(this, intent)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
         finish()
         @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }

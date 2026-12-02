@@ -1,6 +1,7 @@
 import com.everyonesniche.titantools.core.OldApps
 import com.everyonesniche.titantools.hold.HoldEngine
 import com.everyonesniche.titantools.hold.HoldPause
+import com.everyonesniche.titantools.hold.RemapRule
 import com.everyonesniche.titantools.hold.SymbolMap
 import com.everyonesniche.titantools.light.LightLevels
 import com.everyonesniche.titantools.light.LightPolicy
@@ -233,6 +234,75 @@ private fun reused() {
     check("policy: a reading at the setting is dark", atSetting.shouldLight())
 }
 
+/** #10: wider gap and waits against flicker; the first reading after the screen comes on still decides at once. */
+private fun flicker() {
+    check("bright again: 10 -> 20", LightRule.brightLux(10f) == 20f)
+    check("bright again: 2 -> 7", LightRule.brightLux(2f) == 7f)
+    check("bright again: 40 -> 80", LightRule.brightLux(40f) == 80f)
+    val p = LightPolicy(10f, LightRule.brightLux(10f), LightRule.DARK_WAIT_MILLIS, LightRule.BRIGHT_WAIT_MILLIS)
+    p.setEnabled(true)
+    p.setInteractive(true)
+    p.sample(4f, 0)
+    check("flicker: waking in the dark lights at once", p.shouldLight())
+    p.sample(18f, 100)
+    p.tick(10_000)
+    check("flicker: 18 lux stays lit (below 20)", p.shouldLight())
+    p.sample(30f, 20_000)
+    p.tick(22_000)
+    check("flicker: a 2 s glint doesn't turn it off", p.shouldLight())
+    p.sample(5f, 22_100)
+    p.sample(30f, 22_200)
+    p.tick(25_100)
+    check("flicker: the wait starts again after a dip", p.shouldLight())
+    p.tick(25_300)
+    check("flicker: 3 s of bright turns it off", !p.shouldLight())
+    p.sample(8f, 30_000)
+    p.tick(31_000)
+    check("flicker: a 1 s shadow doesn't light it", !p.shouldLight())
+    p.sample(25f, 31_100)
+    p.sample(8f, 40_000)
+    p.tick(41_500)
+    check("flicker: 1.5 s of dark lights it", p.shouldLight())
+    val bright = LightPolicy(10f, 20f, LightRule.DARK_WAIT_MILLIS, LightRule.BRIGHT_WAIT_MILLIS)
+    bright.setEnabled(true)
+    bright.setInteractive(true)
+    bright.sample(50f, 0)
+    check("flicker: waking in a bright room stays off", !bright.shouldLight())
+    bright.setInteractive(false)
+    bright.setInteractive(true)
+    bright.sample(3f, 5_000)
+    check("flicker: the next wake in the dark lights at once", bright.shouldLight())
+}
+
+/** #8 and #9: keys for actions. */
+private fun keysForActions() {
+    val now = 1_800_000_000_000L
+    val none = Link()
+    check("keys: no function or modifier key can hold", RemapRule.KEYS.none { it in RemapRule.NEVER })
+    check("keys: Space, Enter, Backspace, Back and letters", listOf(62, 66, 67, 4, 29, 54).all { it in RemapRule.KEYS })
+    check("keys: numbers and punctuation", listOf(7, 16, 55, 56).all { it in RemapRule.KEYS })
+    check("keys: each once", RemapRule.KEYS.size == RemapRule.KEYS.toSet().size)
+    check("keys: names", RemapRule.name(29) == "A" && RemapRule.name(54) == "Z" && RemapRule.name(62) == "Space" &&
+        RemapRule.name(66) == "Enter" && RemapRule.name(67) == "Backspace" && RemapRule.name(8) == "1" && RemapRule.name(56) == "." && RemapRule.name(4) == "Back")
+    check("keys: the log never names a letter or number", RemapRule.kind(30) == "letter" && RemapRule.kind(9) == "character" && RemapRule.kind(62) == "Space")
+    check("keys: always shown", RemapRule.ALWAYS.containsAll(listOf(62, 66, 67, 4)) && 8 !in RemapRule.ALWAYS)
+
+    val field = none.after(true, now - 500, now, "field")
+    val typed = field.after(true, now - 100, now, "typing")
+    val hidden = typed.after(false, now, now)
+    val home = none.after(true, now - 500, now, "home")
+    check("typing: a text field", RemapRule.typing(true, false, none))
+    check("typing: nothing on the home screen", !RemapRule.typing(false, true, none))
+    check("typing: exact typing (no field, TitanKeys' window open)", RemapRule.typing(false, true, field))
+    check("typing: exact typing after a key", RemapRule.typing(false, true, typed))
+    check("typing: the link counts only with TitanKeys as the keyboard", !RemapRule.typing(false, false, field))
+    check("typing: TitanKeys' window hidden", !RemapRule.typing(false, true, hidden))
+    check("typing: the launcher's empty search isn't", !RemapRule.typing(true, true, home))
+    check("typing: typing in the launcher's search is", RemapRule.typing(true, true, home.after(true, now, now, "typing")))
+    check("typing: a field opened after the home search is", RemapRule.typing(true, true, home.after(true, now, now, "field")))
+    check("home: ends when the keyboard hides", !home.after(false, now, now).onHome)
+}
+
 private fun levels() {
     check("the choices", LightLevels.CHOICES == listOf(11, 16, 24, 32, 48, 64, 96, 128, 160, 200, 255))
     check("11 is the dimmest that lights", LightLevels.valid(11) && !LightLevels.valid(8))
@@ -334,6 +404,8 @@ fun main() {
     holdPause()
     oldApps()
     reused()
+    flicker()
+    keysForActions()
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL $it") }
         println("${failures.size} failed, $passed passed")

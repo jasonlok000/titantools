@@ -3,8 +3,8 @@ import { Screen, Section, SettingsChoices, back, useRouteParams, useSnapshot } f
 import { listApps, setRemap, state } from "../../lib/titantools";
 import { Note } from "../../lib/note";
 
-/** TitanTools' own actions and the system's, by the ids KeyRemap.kt runs. */
-const actions = [
+/** TitanTools' own actions, by the ids KeyRemap.kt runs. */
+const tools = [
   { value: "", label: "Nothing" },
   { value: "do:flashlight", label: "Flashlight" },
   { value: "do:playpause", label: "Play/Pause" },
@@ -12,16 +12,48 @@ const actions = [
   { value: "do:rotate", label: "Rotate" },
   { value: "do:layout", label: "Switch layout" },
   { value: "do:kill", label: "Kill app" },
+  { value: "set:keylight", label: "Keyboard light off/on" },
+];
+
+/** On/off and quick actions (quick/Toggles.kt). Labels match Toggles.LABELS. */
+const toggles = [
+  { value: "set:dnd", label: "Do Not Disturb on/off" },
+  { value: "set:ringer", label: "Ringer or vibrate" },
+  { value: "set:brightness_auto", label: "Auto-brightness on/off" },
+  { value: "set:brightness_up", label: "Brighter" },
+  { value: "set:brightness_down", label: "Dimmer" },
+  { value: "set:autorotate", label: "Auto-rotate on/off" },
+  { value: "set:next", label: "Next track" },
+  { value: "set:previous", label: "Previous track" },
+  { value: "set:volume_up", label: "Volume up" },
+  { value: "set:volume_down", label: "Volume down" },
+];
+
+/** What Android lets apps only open, not switch. */
+const panels = [
+  { value: "set:wifi", label: "Wi-Fi panel" },
+  { value: "set:internet", label: "Internet panel (Wi-Fi, mobile data, airplane mode)" },
+  { value: "set:bluetooth", label: "Bluetooth settings" },
+  { value: "set:hotspot", label: "Hotspot settings" },
+  { value: "set:nfc", label: "NFC panel" },
+  { value: "set:location", label: "Location settings" },
+  { value: "set:airplane", label: "Airplane mode settings" },
+  { value: "set:battery_saver", label: "Battery saver settings" },
+  { value: "set:dark_theme", label: "Dark theme settings" },
+];
+
+/** The system's own, through Accessibility. */
+const system = [
   { value: "global:home", label: "Home" },
   { value: "global:back", label: "Back" },
   { value: "global:recents", label: "Recent apps" },
   { value: "global:notifications", label: "Notifications" },
-  { value: "global:quick", label: "Quick settings (Wi-Fi, Bluetooth, data)" },
+  { value: "global:quick", label: "Quick settings" },
   { value: "global:lock", label: "Lock screen" },
   { value: "global:screenshot", label: "Screenshot" },
 ];
 
-/** One key's hold action (a letter or Back): an action, or an app to open. */
+/** One key's hold action: an action, or an app to open. */
 export default function RemapKey() {
   const { key } = useRouteParams("/remap/[key]");
   const code = Number(key);
@@ -36,15 +68,25 @@ export default function RemapKey() {
     const app = result.data.widgets.find(w => w.slot === n)?.app;
     return { value: `widget:${n}`, label: app ? `Widget ${n} – ${app}` : `Widget ${n}` };
   });
-  const options = [...actions.slice(0, 7), ...widgets, ...actions.slice(7)];
   const pick = (action: string) => void setRemap(code, action).then(() => back());
   return <Screen title={`Hold ${k.name}`} subtitle={k.hold?.label ?? "Nothing yet"}>
     {k.code === 4 && <Section title="Back">
       <Note>A quick press of Back always goes back as usual. Only holding it runs the action, and then that hold doesn't go back.</Note>
     </Section>}
-    <Section title="Action">
-      <SettingsChoices value={current} options={options} onChange={pick} />
-      <Note>TitanTools can't switch Wi-Fi, Bluetooth or mobile data directly, so this opens Quick settings instead.</Note>
+    <Section title="TitanTools">
+      <SettingsChoices value={current} options={[...tools, ...widgets]} onChange={pick} />
+      <Note>Keyboard light off/on keeps the keys dark until you hold it again or the screen goes off.</Note>
+    </Section>
+    <Section title="Phone">
+      <SettingsChoices value={current} options={toggles} onChange={pick} />
+      <Note>The first time, Do Not Disturb asks for Do Not Disturb access, and brightness and auto-rotate ask to modify system settings.</Note>
+    </Section>
+    <Section title="Open a panel">
+      <SettingsChoices value={current} options={panels} onChange={pick} />
+      <Note>Android doesn't let apps switch these directly, so the action opens the panel or settings page.</Note>
+    </Section>
+    <Section title="System">
+      <SettingsChoices value={current} options={system} onChange={pick} />
     </Section>
     <Section title="Open an app">
       {apps.length === 0 ? <Note>Loading the apps…</Note>

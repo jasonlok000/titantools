@@ -10,11 +10,12 @@ import com.everyonesniche.titantools.quick.TriggerActivity
 import org.json.JSONObject
 
 /**
- * Keys for actions, kept simple like Key Mapper (owner, 2026-11-24): hold a letter, A to Z, to open an app or run an action,
- * only while no text field is open. No special buttons and no double presses.
+ * Keys for actions, kept simple like Key Mapper (owner, 2026-11-24): hold a key (RemapRule.KEYS: letters, numbers,
+ * punctuation, Space, Enter, Backspace and Back) to open an app or run an action, only while you're not typing. No special
+ * buttons and no double presses.
  *
- * Saved as a JSON object, key code → action id: "app:<package>", "do:<TriggerActivity action>", "widget:<1-5>" or
- * "global:<home|back|recents|notifications|quick|lock|screenshot>".
+ * Saved as a JSON object, key code → action id: "app:<package>", "do:<TriggerActivity action>", "widget:<1-5>",
+ * "global:<home|back|recents|notifications|quick|lock|screenshot>" or "set:<Toggles id>".
  */
 object KeyRemap {
     const val ON = "remap_on"
@@ -23,13 +24,31 @@ object KeyRemap {
     val HOLD_TIMES = listOf(400, 500, 700, 1000)
     const val DEFAULT_HOLD = 500
 
-    val LETTERS = (KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z).toList()
     /**
      * Back is the one special key (owner, 2026-11-24): hold only, and its press is never held back, even with Shizuku, so a
      * plain Back always reaches TitanKeys and the app as it is.
      */
     const val BACK = KeyEvent.KEYCODE_BACK
-    val KEYS = LETTERS + BACK
+    val KEYS = RemapRule.KEYS
+
+    /**
+     * The keys to offer: letters, Space, Enter, Backspace and Back always; numbers and punctuation only where the built-in
+     * keyboard has them, so the list holds no keys the phone doesn't have. A key that already has an action stays listed.
+     */
+    fun available(context: Context): List<Int> {
+        val extra = KEYS.filter { it !in RemapRule.ALWAYS }
+        val has = BooleanArray(extra.size)
+        try {
+            for (id in android.view.InputDevice.getDeviceIds()) {
+                val d = android.view.InputDevice.getDevice(id) ?: continue
+                if (d.isVirtual || d.isExternal || !d.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD)
+                    || d.keyboardType != android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) continue
+                d.hasKeys(*extra.toIntArray()).forEachIndexed { i, yes -> if (yes) has[i] = true }
+            }
+        } catch (error: Exception) { }
+        val set = map(context).keys
+        return KEYS.filter { it in RemapRule.ALWAYS || it in set || has[extra.indexOf(it)] }
+    }
 
     val GLOBALS = linkedMapOf(
         "home" to ("Home" to AccessibilityService.GLOBAL_ACTION_HOME),
@@ -51,11 +70,11 @@ object KeyRemap {
         return json.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.takeIf { it in KEYS }?.let { it to json.getString(k) } }.toMap()
     }
 
-    fun name(keyCode: Int): String = if (keyCode == BACK) "Back" else ('A' + (keyCode - KeyEvent.KEYCODE_A)).toString()
+    fun name(keyCode: Int): String = RemapRule.name(keyCode)
 
     /** Sets or clears ([action] empty) [keyCode]'s hold action. */
     fun set(context: Context, keyCode: Int, action: String) {
-        require(keyCode in KEYS) { "Only letter keys and Back" }
+        require(keyCode in KEYS) { "That key can't hold an action" }
         require(action.isEmpty() || valid(action)) { "Unknown action" }
         val next = map(context).toMutableMap()
         if (action.isEmpty()) next.remove(keyCode) else next[keyCode] = action
@@ -69,6 +88,7 @@ object KeyRemap {
         action.startsWith("do:") -> action.removePrefix("do:") in TriggerActivity.ACTIONS
         action.startsWith("widget:") -> action.removePrefix("widget:").toIntOrNull() in 1..5
         action.startsWith("global:") -> action.removePrefix("global:") in GLOBALS
+        action.startsWith("set:") -> action.removePrefix("set:") in com.everyonesniche.titantools.quick.Toggles.LABELS
         else -> false
     }
 
@@ -84,6 +104,7 @@ object KeyRemap {
             if (app.isNullOrBlank()) "Widget $slot" else "Widget $slot – $app"
         }
         action.startsWith("global:") -> GLOBALS[action.removePrefix("global:")]?.first ?: action
+        action.startsWith("set:") -> com.everyonesniche.titantools.quick.Toggles.LABELS[action.removePrefix("set:")] ?: action
         else -> action
     }
 
@@ -106,6 +127,7 @@ object KeyRemap {
                 if (done && action.removePrefix("global:") in listOf("notifications", "quick", "recents")) com.everyonesniche.titantools.core.Feedback.say(service, it.first)
                 done
             } ?: false
+            action.startsWith("set:") -> com.everyonesniche.titantools.quick.Toggles.run(service, action.removePrefix("set:"))
             else -> false
         }
     } catch (error: Exception) {
