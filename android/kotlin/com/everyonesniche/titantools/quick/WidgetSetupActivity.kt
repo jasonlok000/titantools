@@ -192,6 +192,9 @@ class WidgetSetupActivity : Activity() {
         val entry = WidgetList.Entry(old?.id ?: WidgetButton.newId(this), old?.name ?: WidgetList.defaultName(app, button), id, app, button,
             WidgetButton.path(view, target), "${r.exactCenterX() / width},${r.exactCenterY() / height}", width, height, old?.slot ?: freeSlot)
         WidgetButton.save(this, WidgetList.upsert(list, entry))
+        // A new one: TitanTools opens its page next, so its name and slot are right there (#11).
+        if (old == null) com.everyonesniche.titantools.core.Prefs.of(this).edit()
+            .putString(com.everyonesniche.titantools.core.Prefs.WIDGET_ADDED, entry.id).commit()
         Status.changed()
         finish()
     }

@@ -3,6 +3,13 @@
  * own shows the newest entry at or below it. Add one for every build handed out.
  */
 const notes: Record<number, string[]> = {
+  49: [
+    "Keys for actions: hold Space, Enter, Backspace, and number or punctuation keys too.",
+    "New actions: keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, next and previous track, volume, and panels for Wi-Fi, Bluetooth and more.",
+    "Holds stay TitanKeys' while its window is open, so exact typing in terminals works as it should.",
+    "Keyboard light: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
+    "Adding a widget button opens its page. The old TT helper apps are retired: holding a key does what they did.",
+  ],
   42: [
     "Clearer words all through TitanTools.",
     "Keys for actions also leave number, phone and date boxes alone.",

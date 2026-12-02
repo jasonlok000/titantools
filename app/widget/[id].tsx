@@ -5,7 +5,7 @@ import { Note } from "../../lib/note";
 
 const slots = [0, 1, 2, 3, 4, 5].map(n => ({ value: String(n), label: n ? `Widget ${n}` : "None" }));
 
-/** One widget button: its name, its helper app slot, the picked button, a test, and remove. */
+/** One widget button: its name, its slot (which a key can hold), the picked button, a test, and remove. */
 export default function WidgetPage() {
   const { id } = useRouteParams("/widget/[id]");
   const result = useSnapshot(state);
@@ -20,7 +20,7 @@ export default function WidgetPage() {
     </Section>
     <Section title="Slot">
       <SettingsChoices value={String(widget.slot)} options={slots} onChange={value => void setWidgetSlot(widget.id, Number(value))} />
-      <Note>The TT - Widget app with this number presses this button. One button per slot.</Note>
+      <Note>Hold a key for "Widget" and this number in Keys for actions, and it presses this button. One button per slot.</Note>
     </Section>
     <Section title="Button">
       {!widget.ok && <Note>The widget is gone. Pick it again.</Note>}

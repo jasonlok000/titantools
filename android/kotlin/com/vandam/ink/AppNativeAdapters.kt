@@ -201,7 +201,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "requestShizuku" -> if (Shizuku.running() && !Shizuku.deniedForGood()) Shizuku.requestPermission() else open("shizukuApp")
             "open" -> open(data.getString("target"))
             "uninstall" -> uninstall(data.getString("packageName"))
-            "installHelper" -> HelperApps.install(activity, data.getString("packageName"))
+            "removeHelper" -> HelperApps.remove(activity, data.getString("packageName"))
+            // The new widget button's page was opened (#11): don't open it again.
+            "widgetAddedSeen" -> Prefs.of(activity).edit().remove(Prefs.WIDGET_ADDED).commit()
             "widgetSlot" -> {
                 WidgetButton.save(activity, WidgetList.assignSlot(WidgetButton.all(activity), data.getString("id"), data.getInt("slot")))
                 changed()
@@ -423,9 +425,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                 for (e in WidgetButton.all(activity)) put(JSONObject().put("id", e.id).put("name", e.name).put("app", e.app)
                     .put("button", e.button).put("slot", e.slot).put("ok", WidgetButton.info(activity, e) != null))
             })
+            .put("widgetAdded", prefs.getString(Prefs.WIDGET_ADDED, null) ?: JSONObject.NULL)
             .put("helpers", JSONArray().apply {
-                for (h in HelperApps.all) put(JSONObject().put("packageName", h.packageName).put("label", h.label)
-                    .put("installed", HelperApps.installed(activity, h)))
+                for (h in HelperApps.all) if (HelperApps.installed(activity, h)) put(JSONObject().put("packageName", h.packageName).put("label", h.label))
             })
             .put("night", JSONObject().put("on", prefs.getBoolean(Prefs.NIGHT_ON, false)).put("active", NightMode.active(activity))
                 .put("extraDim", prefs.getBoolean(Prefs.NIGHT_EXTRA_DIM, true)).put("dimLevel", NightMode.dimLevel(activity))
@@ -434,7 +436,7 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             .put("remap", com.everyonesniche.titantools.hold.KeyRemap.let { remap ->
                 val holds = remap.map(activity)
                 val keys = JSONArray()
-                remap.KEYS.forEach { code ->
+                remap.available(activity).forEach { code ->
                     keys.put(JSONObject().put("code", code).put("name", remap.name(code))
                         .put("hold", holds[code]?.let { JSONObject().put("id", it).put("label", remap.label(activity, it)) } ?: JSONObject.NULL))
                 }

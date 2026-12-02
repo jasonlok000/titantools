@@ -34,8 +34,10 @@ export type State = {
   kill: { on: boolean };
   /** Widget buttons: each a name, the widget's app, the picked button, its helper app slot (0 for none), and whether its widget is still there. */
   widgets: WidgetButton[];
-  /** The helper apps, which Shortcut keys can pick: installed or not. */
-  helpers: { packageName: string; label: string; installed: boolean }[];
+  /** A widget button just added, whose page opens next (#11), or null. */
+  widgetAdded: string | null;
+  /** The retired helper apps that are still installed, to remove. */
+  helpers: { packageName: string; label: string }[];
   night: { on: boolean; active: boolean; extraDim: boolean; dimLevel: number; darkTheme: boolean };
   oldApps: { packageName: string; name: string; tool: "light" | "scale" | "hold"; running: boolean }[];
   titanKeys: { installed: boolean; selected: boolean };
@@ -76,7 +78,7 @@ export async function set(key: Setting, value: boolean | number | string) {
 export const open = (target: Page) => native("open", { target });
 /** The native pop-up with a slider: brightness, or the dark room level. */
 export const openSlider = (kind: "level" | "dark" | "dim") => native("lightSlider", { kind });
-/** Sets letter key [code]'s hold action, or clears it with "". */
+/** Sets key [code]'s hold action, or clears it with "". */
 export const setRemap = (code: number, action: string) => then(native("remapSet", { key: code, action }));
 /** Every launchable app, for a hold to open. */
 export const listApps = async (): Promise<{ id: string; label: string }[]> => JSON.parse(await native("apps"));
@@ -123,7 +125,10 @@ async function then<T>(work: Promise<T>) {
   await work;
   await state.refresh();
 }
-export const installHelper = (packageName: string) => native("installHelper", { packageName });
+/** Android's uninstall question for a retired helper app. */
+export const removeHelper = (packageName: string) => native("removeHelper", { packageName });
+/** The new widget button's page was opened: it isn't opened again. */
+export const widgetAddedSeen = () => then(native("widgetAddedSeen"));
 /** Opens the widget button setup: a new one without [id], else pick another button of that one. */
 export const pickWidget = (id?: string) => native("widgetPick", { id: id ?? "" });
 export const setWidgetSlot = (id: string, slot: number) => then(native("widgetSlot", { id, slot }));
