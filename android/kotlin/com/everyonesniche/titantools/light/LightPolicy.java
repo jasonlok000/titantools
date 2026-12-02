@@ -33,7 +33,11 @@ public final class LightPolicy {
         if (!Float.isFinite(value) || value < 0) {
             reset(); invalidSample = true; return;
         }
+        // The first reading after the screen comes on (or a reset) decides at once: there is no old state to flicker from,
+        // and the keys should light as you wake the phone in the dark, not after the wait.
+        boolean first = !valid;
         lux = value; valid = true; invalidSample = false;
+        if (first) { lit = lux <= onLux; candidate = null; return; }
         evaluate(now);
     }
     public void tick(long now) { evaluate(now); }

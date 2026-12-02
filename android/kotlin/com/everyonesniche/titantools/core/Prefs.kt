@@ -47,6 +47,8 @@ object Prefs {
     const val WIDGET_SPOT = "widget_spot"
     const val WIDGET_WIDTH = "widget_width"
     const val WIDGET_HEIGHT = "widget_height"
+    /** A widget button just added, whose page the app opens next (#11), until it has. */
+    const val WIDGET_ADDED = "widget_added"
     /** Night mode: the tool, whether it's on now, its options, and the phone's values from before it went on. */
     const val NIGHT_ON = "night_on"
     const val NIGHT_ACTIVE = "night_active"
@@ -75,7 +77,7 @@ object Prefs {
     const val SAVED_INTELLIGENT = "saved_intelligent"
 
     const val DEFAULT_LEVEL = LightLevels.DEFAULT
-    /** Below this many lux it counts as dark (NightKeys' default 10). It counts as bright again above max(+3, ×1.5). */
+    /** Below this many lux it counts as dark (NightKeys' default 10). It counts as bright again above LightRule.brightLux. */
     /** The dark-room slider's range (log-scaled on the screen); earlier builds offered only a list inside it. */
     val DARK_LUX_RANGE = 0.5f..200f
     const val DEFAULT_DARK_LUX = 10f
@@ -133,7 +135,7 @@ object Prefs {
 
     fun darkLux(context: Context): Float = of(context).getFloat(LIGHT_DARK_LUX, DEFAULT_DARK_LUX).let { if (it in DARK_LUX_RANGE) it else DEFAULT_DARK_LUX }
 
-    fun brightLux(dark: Float): Float = maxOf(dark + 3f, dark * 1.5f)
+    fun brightLux(dark: Float): Float = LightRule.brightLux(dark)
 
     fun holdMillis(context: Context): Int = of(context).getInt(HOLD_MILLIS, DEFAULT_HOLD_MILLIS).coerceIn(200, 1000)
 }

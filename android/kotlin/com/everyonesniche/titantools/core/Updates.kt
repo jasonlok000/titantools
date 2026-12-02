@@ -24,8 +24,8 @@ import java.util.concurrent.Executors
  * release page comes back once a day until you update, and the home screen shows a banner. The Updates switch turns the
  * checks off. After an update, the home screen shows what's new once.
  *
- * The feed is [FEED_URL]: GitHub's newest release, pre-releases included ([{"tag_name": "v1.2.0", "html_url": â€¦}) or a version file on the website
- * ({"version": "1.2.0", "versionCode": 25, "url": â€¦}). While the repo is private GitHub answers 404 and nothing is shown.
+ * The feed is [FEED_URL]: GitHub's newest release, pre-releases included ([{"tag_name": "v1.2.0", "html_url": …}) or a version file on the website
+ * ({"version": "1.2.0", "versionCode": 25, "url": …}). While the repo is private GitHub answers 404 and nothing is shown.
  */
 object Updates {
     /** The one place to change where TitanTools looks for updates. */

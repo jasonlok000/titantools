@@ -81,8 +81,13 @@ class LightService : Service(), SensorEventListener {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             worker.postAtFrontOfQueue { screenChanged() }
+            // The display can still be turning on when "screen on" comes (#3: "Off: screen is off" with the screen on), and
+            // the display listener alone isn't always told: look again a few times.
+            if (intent.action == Intent.ACTION_SCREEN_ON) for (wait in SCREEN_RECHECK_MILLIS) worker.postDelayed(recheckScreen, wait)
         }
     }
+
+    private val recheckScreen = Runnable { if (screenIsOn() != screenOn) screenChanged() }
 
     // The screen-on broadcast can arrive while the display is still turning on, so the check read "off" and stayed off until
     // the screen next turned off (owner, 2026-11-25: "Off: screen is off" with the screen on). The display's own state
@@ -161,27 +166,36 @@ class LightService : Service(), SensorEventListener {
         val dark = Prefs.darkLux(this)
         darkLux = dark
         level = Prefs.level(this)
-        policy = LightPolicy(dark, Prefs.brightLux(dark), 0, 250).apply {
+        policy = LightPolicy(dark, Prefs.brightLux(dark), LightRule.DARK_WAIT_MILLIS, LightRule.BRIGHT_WAIT_MILLIS).apply {
             setEnabled(true)
             setInteractive(screenIsOn())
         }
     }
 
+    /**
+     * The screen is on: the phone is awake and the display isn't off or dozing. Any "on" display state counts (the display
+     * reports more than one), and a missing display leaves it to the phone being awake.
+     */
     private fun screenIsOn(): Boolean {
         val power = getSystemService(PowerManager::class.java)
-        val screen = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
-        return power?.isInteractive == true && screen?.state == Display.STATE_ON
+        val state = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.state
+        return power?.isInteractive == true && state != Display.STATE_OFF && state != Display.STATE_DOZE && state != Display.STATE_DOZE_SUSPEND
     }
 
-    private fun screenChanged() {
+    private fun screenChanged(thenEvaluate: Boolean = true) {
         val now = screenIsOn()
         val changed = now != screenOn
         screenOn = now
         if (changed) LightLog.write(if (now) "screen on" else "screen off", "locked=${locked()}")
+        // Turned off with a key: back to the rules once the screen goes off.
+        if (!now && keyOff) {
+            keyOff = false
+            LightLog.write("key off ends", "screen off")
+        }
         policy?.setInteractive(now)
         if (!now) roomLux = Float.NaN
         if (!now) unregisterSensor() else if (changed || !registered) registerSensor()
-        evaluate()
+        if (thenEvaluate) evaluate()
     }
 
     private fun registerSensor() {
@@ -234,6 +248,18 @@ class LightService : Service(), SensorEventListener {
         }
     }
 
+    /** The "Keyboard light off/on" action (#4): off until pressed again or the screen goes off. */
+    @Volatile private var keyOff = false
+
+    /** Turns the keys off, or back to the rules, from a key or shortcut. Says what it did. */
+    fun toggleByKey(): String {
+        if (Prefs.preset(this) == LightRule.Preset.PhonesOwn) return "The phone's own key light is in charge. Pick another in TitanTools first."
+        keyOff = !keyOff
+        LightLog.write(if (keyOff) "key off" else "key on", "from a key action")
+        worker.post(evaluate)
+        return if (keyOff) "Keyboard light off" else "Keyboard light on"
+    }
+
     private fun locked(): Boolean = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
     /** A key on the built-in keyboard went down (from the hold service): judged against the light for the log. */
@@ -257,6 +283,11 @@ class LightService : Service(), SensorEventListener {
     private fun evaluate() {
         worker.removeCallbacks(evaluate)
         val policy = policy ?: return
+        // Every decision checks the screen first, so a missed screen-on (#3) is caught by the next key, link message or timer.
+        if (screenIsOn() != screenOn) {
+            LightLog.write("screen state caught up", "was ${if (screenOn) "on" else "off"}")
+            screenChanged(thenEvaluate = false)
+        }
         val now = System.currentTimeMillis()
         policy.tick(SystemClock.elapsedRealtime())
         settings = settingsKey()
@@ -291,6 +322,7 @@ class LightService : Service(), SensorEventListener {
             unsupported -> status = "Paused: the phone wouldn't take the light"
             Prefs.preset(this) == LightRule.Preset.PhonesOwn -> status = "The phone's own key light"
             !screenOn -> status = "Off: screen is off"
+            keyOff -> status = "Off: turned off with a key"
             // Until the first reading, nothing changes: a restarted service doesn't blink a lit keyboard.
             waiting -> status = if (lit) "Lit: checking the room" else "Off: checking the room"
             else -> {
@@ -326,7 +358,7 @@ class LightService : Service(), SensorEventListener {
                 handedBack = true
                 applied = null
             }
-        } else if (ready && !status.startsWith("Paused") && !waiting) {
+        } else if (ready && !status.startsWith("Paused") && (!waiting || keyOff)) {
             handedBack = false
             val timeout = if (source == LightRule.Source.FirmwareKeys) LightRule.firmwareTimeout(stayMillis).toString() else VendorKeys.OWNED_TIMEOUT
             apply(wantLit, wantLevel, timeout)
@@ -343,7 +375,7 @@ class LightService : Service(), SensorEventListener {
             }
         }
         // While Night mode makes it Typing, the card says so.
-        if (nightTyping && !status.startsWith("Paused") && Prefs.preset(this) != LightRule.Preset.PhonesOwn) status = "Night mode: lit only while typing"
+        if (nightTyping && !keyOff && !status.startsWith("Paused") && Prefs.preset(this) != LightRule.Preset.PhonesOwn) status = "Night mode: lit only while typing"
         logDecision(status, source, dark, wantLit, wantLevel, ready, link, now, nightTyping, activity)
         Status.light(status, source == LightRule.Source.LinkTyping || source == LightRule.Source.LinkField)
         updateNotification(Status.lightText)
@@ -384,6 +416,7 @@ class LightService : Service(), SensorEventListener {
         when {
             lit -> LightLog.write("trigger $what", "lit")
             what == "TitanKeys-stopped" -> Unit
+            keyOff -> LightLog.write("trigger $what", "off: turned off with a key")
             // A field opening isn't typing: in Typing mode it's meant to stay off.
             (what == "TitanKeys-field" || what == "TitanKeys-home") && source == LightRule.Source.LinkTyping ->
                 LightLog.write("trigger $what", if (what == "TitanKeys-home") "off: the home screen's empty search, not typing" else "off: a field opened, not typing")
@@ -512,6 +545,7 @@ class LightService : Service(), SensorEventListener {
         private const val ASSERT_MILLIS = 5_000L
         private const val PREVIEW_MILLIS = 2_500L
         private const val VENDOR_CHECK_MILLIS = 60_000L
+        private val SCREEN_RECHECK_MILLIS = listOf(300L, 1_000L, 3_000L)
         private const val TAG = "TitanTools"
 
         /** Starts, refreshes or stops the service to match the switch. */

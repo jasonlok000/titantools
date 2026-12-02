@@ -33,9 +33,10 @@ object LightRule {
 
         /**
          * The field is the home launcher's own empty search box (TitanKeys says kind "home"), and nothing has been typed in it
-         * since: keys for actions still work there.
+         * since: keys for actions still work there. Only while that is still TitanKeys' last word: a field opened elsewhere, or
+         * the keyboard hiding, ends it (before, a home search opened earlier kept counting in the next app's field).
          */
-        val onHome: Boolean get() = homeAt > 0 && homeAt >= typedAt
+        val onHome: Boolean get() = typing && homeAt > 0 && homeAt == lastAt
 
         /** TitanKeys has sent at least one message: it has the link. */
         val seen: Boolean get() = lastAt > 0
@@ -57,6 +58,16 @@ object LightRule {
         from < to -> minute in from until to
         else -> minute >= from || minute < to
     }
+
+    /**
+     * Against flicker near the switching point (#10, option B): the room must stay dark this long before the keys light, and
+     * bright this long before they go off (the first reading after the screen comes on decides at once, LightPolicy).
+     */
+    const val DARK_WAIT_MILLIS = 1_500L
+    const val BRIGHT_WAIT_MILLIS = 3_000L
+
+    /** Bright again only above max(dark + 5, dark × 2) lux: 10 → 20, 2 → 7, 40 → 80. */
+    fun brightLux(dark: Float): Float = maxOf(dark + 5f, dark * 2f)
 
     fun dark(d: Darkness, f: Facts): Boolean = d.anyTime || (d.darkRoom && f.roomDark) ||
         (d.nightHours && inHours(f.minuteOfDay, f.nightFrom, f.nightTo)) || (d.darkTheme && f.themeDark)
