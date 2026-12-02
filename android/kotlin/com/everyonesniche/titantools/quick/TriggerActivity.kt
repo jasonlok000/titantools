@@ -8,8 +8,8 @@ import com.everyonesniche.titantools.rotate.RotateActivity
 import com.everyonesniche.titantools.scale.ScaleActivity
 
 /**
- * Where TitanTools' Android shortcuts land, and the retired helper apps (Rotate, Flashlight, Widget 1 …) still installed. Only apps signed with the
- * same key can open it (com.everyonesniche.titantools.permission.TRIGGER). It passes the action on and closes, with no screen.
+ * Where TitanTools' Android shortcuts and the helper apps (TT - Rotate, TT - Flashlight, TT - Widget 1 …) land. Only apps signed
+ * with the same key can open it (com.everyonesniche.titantools.permission.TRIGGER). It passes the action on and closes, with no screen.
  */
 class TriggerActivity : Activity() {
     override fun onCreate(state: Bundle?) {

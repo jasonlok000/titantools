@@ -6,15 +6,19 @@ import { Note } from "../lib/note";
 const status = (done: boolean) => done ? "Done" : "To do";
 
 /**
- * One setup for every tool: install Shizuku, start it, allow TitanTools. Each step ticks itself as it's done, and opens the
- * right place.
+ * Shizuku's setup: install it, start it, allow TitanTools. Each step ticks itself as it's done, and opens the right place.
+ * It says first which tools need Shizuku and which don't, so you can skip it (#13).
  */
 export default function Setup() {
   const result = useSnapshot(state);
   useEffect(() => void state.refresh(), []);
   if (result.status !== "ready") return <Screen title="Set up" />;
   const { installed, running, allowed } = result.data.shizuku;
-  return <Screen title="Set up" subtitle="TitanTools works through Shizuku, a free app. Make each step say Done.">
+  return <Screen title="Set up" subtitle="Some tools need Shizuku, a free app. Make each step say Done.">
+    <Section title="Do you need it?">
+      <Note>Not every tool needs Shizuku. It lets TitanTools change things Android keeps for itself: Keyboard light, Hold Symbols, Switch layout, Rotate, Night mode and Kill app need it.</Note>
+      <Note>Flashlight, Play/Pause, widget buttons and Keys for actions work without it, so if those are all you want, you can skip this. With Shizuku, a quick press of a key with an action still types as usual.</Note>
+    </Section>
     <Section title="Steps">
       <Field label="1. Install Shizuku" onPress={() => void open("shizukuStore")}>{status(installed)}</Field>
       <Field label="2. Start Shizuku" onPress={() => void open("shizukuApp")}>{status(running)}</Field>

@@ -278,14 +278,22 @@ private fun flicker() {
 private fun keysForActions() {
     val now = 1_800_000_000_000L
     val none = Link()
-    check("keys: no function or modifier key can hold", RemapRule.KEYS.none { it in RemapRule.NEVER })
-    check("keys: Space, Enter, Backspace, Back and letters", listOf(62, 66, 67, 4, 29, 54).all { it in RemapRule.KEYS })
-    check("keys: numbers and punctuation", listOf(7, 16, 55, 56).all { it in RemapRule.KEYS })
+    check("keys: no Home, Meta, Caps lock, number or punctuation key", RemapRule.KEYS.none { it in RemapRule.NEVER })
+    check("keys: Space, Enter, Backspace, Back, the square and letters", listOf(62, 66, 67, 4, 187, 29, 54).all { it in RemapRule.KEYS })
+    check("keys: Shift, Alt, Sym and fn", listOf(60, 57, 63, 119).all { it in RemapRule.KEYS && it in RemapRule.MODIFIERS })
+    check("keys: no numbers or punctuation", listOf(7, 16, 55, 56, 76, 77).none { it in RemapRule.KEYS })
+    check("keys: never Home", 3 !in RemapRule.KEYS)
     check("keys: each once", RemapRule.KEYS.size == RemapRule.KEYS.toSet().size)
     check("keys: names", RemapRule.name(29) == "A" && RemapRule.name(54) == "Z" && RemapRule.name(62) == "Space" &&
-        RemapRule.name(66) == "Enter" && RemapRule.name(67) == "Backspace" && RemapRule.name(8) == "1" && RemapRule.name(56) == "." && RemapRule.name(4) == "Back")
-    check("keys: the log never names a letter or number", RemapRule.kind(30) == "letter" && RemapRule.kind(9) == "character" && RemapRule.kind(62) == "Space")
-    check("keys: always shown", RemapRule.ALWAYS.containsAll(listOf(62, 66, 67, 4)) && 8 !in RemapRule.ALWAYS)
+        RemapRule.name(66) == "Enter" && RemapRule.name(67) == "Backspace" && RemapRule.name(4) == "Back" && RemapRule.name(60) == "Shift" &&
+        RemapRule.name(57) == "Alt" && RemapRule.name(63) == "Sym" && RemapRule.name(119) == "fn (Ctrl)" && RemapRule.name(187) == "Square (recent apps)")
+    check("keys: the log never names a letter", RemapRule.kind(30) == "letter" && RemapRule.kind(62) == "Space" && RemapRule.kind(60) == "Shift")
+    check("keys: left Shift, right Alt and Ctrl are Shift, Alt and fn", RemapRule.canonical(59) == 60 && RemapRule.canonical(58) == 57 &&
+        RemapRule.canonical(113) == 119 && RemapRule.canonical(114) == 119 && RemapRule.canonical(30) == 30)
+    check("keys: a modifier's own press isn't a combination", !RemapRule.combined(60, 0x1) && !RemapRule.combined(57, 0x2) &&
+        !RemapRule.combined(63, 0x4) && !RemapRule.combined(119, 0x8) && !RemapRule.combined(113, 0x1008))
+    check("keys: another modifier down is a combination", RemapRule.combined(60, 0x3) && RemapRule.combined(57, 0x1002) && RemapRule.combined(30, 0x1))
+    check("keys: Caps lock on is a combination, nothing down isn't", RemapRule.combined(30, 0x100000) && !RemapRule.combined(30, 0) && !RemapRule.combined(187, 0))
 
     val field = none.after(true, now - 500, now, "field")
     val typed = field.after(true, now - 100, now, "typing")

@@ -7,44 +7,86 @@ import com.everyonesniche.titantools.light.LightRule
  * belongs to the keyboard instead. Key codes are Android's KeyEvent codes, written out so this needs no phone.
  */
 object RemapRule {
+    const val HOME = 3
     const val BACK = 4
+    const val ALT = 57
+    const val SHIFT = 60
     const val SPACE = 62
+    const val SYM = 63
     const val ENTER = 66
     const val BACKSPACE = 67
+    /** The fn key. Set to Ctrl in the phone's Shortcut keys, it sends Ctrl instead ([canonical]). */
+    const val FN = 119
+    /** The square button. */
+    const val RECENTS = 187
 
     val LETTERS = (29..54).toList()
-    val NUMBERS = (7..16).toList()
-    /** Punctuation keys, by code: , . ` - = [ ] \ ; ' / @ * # + */
-    val PUNCTUATION = linkedMapOf(55 to ",", 56 to ".", 68 to "`", 69 to "-", 70 to "=", 71 to "[", 72 to "]", 73 to "\\",
-        74 to ";", 75 to "'", 76 to "/", 77 to "@", 17 to "*", 18 to "#", 81 to "+")
 
     /**
-     * Every key that can hold an action (#9): keys that type something or edit text, and Back. Never Shift, Alt, Sym, fn, Ctrl,
-     * Meta, Caps lock or the programmable key: they change what other keys do, so a hold on them can't be taken.
+     * Shift, Alt, Sym and fn (#9, owner 2026-12-02). Every press of these goes through untouched, so they work with other keys
+     * exactly as before; held alone for the hold time, the action runs as well.
      */
-    val KEYS: List<Int> = LETTERS + NUMBERS + listOf(SPACE, ENTER, BACKSPACE) + PUNCTUATION.keys + BACK
+    val MODIFIERS = listOf(SHIFT, ALT, SYM, FN)
 
-    /** The keys every Titan 2 Elite has; numbers and punctuation show only where the keyboard has them (KeyRemap.available). */
-    val ALWAYS: Set<Int> = (LETTERS + listOf(SPACE, ENTER, BACKSPACE, BACK)).toSet()
+    /**
+     * Every key that can hold an action (#9, owner 2026-12-02): Space, Enter, Backspace, the modifiers, Back, the square
+     * button, and the letters. No numbers or punctuation. Never Home: Android acts on it before an Accessibility service can
+     * see it (the system's own key rules run first), so a hold on it could never run.
+     */
+    val KEYS: List<Int> = listOf(SPACE, ENTER, BACKSPACE) + MODIFIERS + listOf(BACK, RECENTS) + LETTERS
 
-    /** Function and modifier keys, for the checks: Alt, Shift, Sym, Ctrl, Meta, Caps lock, fn, Num lock. */
-    val NEVER = setOf(57, 58, 59, 60, 63, 113, 114, 117, 118, 115, 119, 143)
+    /** Keys that never hold an action, for the checks: Home, Meta, Caps lock, Num lock, the numbers and the punctuation. */
+    val NEVER: Set<Int> = setOf(HOME, 117, 118, 115, 143, 81) + (7..18) + (55..56) + (68..77)
+
+    /** The code a key is saved under: the left Shift, the right Alt and Ctrl are the same keys as Shift, Alt and fn. */
+    fun canonical(code: Int): Int = when (code) {
+        59 -> SHIFT
+        58 -> ALT
+        113, 114 -> FN
+        else -> code
+    }
 
     fun name(code: Int): String = when (code) {
         BACK -> "Back"
         SPACE -> "Space"
         ENTER -> "Enter"
         BACKSPACE -> "Backspace"
+        SHIFT -> "Shift"
+        ALT -> "Alt"
+        SYM -> "Sym"
+        FN -> "fn (Ctrl)"
+        RECENTS -> "Square (recent apps)"
         in LETTERS -> ('A' + (code - LETTERS.first())).toString()
-        in NUMBERS -> ('0' + (code - NUMBERS.first())).toString()
-        else -> PUNCTUATION[code] ?: "Key $code"
+        else -> "Key $code"
     }
 
-    /** What kind of key, for the log, which never says which letter or number. */
-    fun kind(code: Int): String = when (code) {
-        BACK, SPACE, ENTER, BACKSPACE -> name(code)
-        in LETTERS -> "letter"
-        else -> "character"
+    /** What kind of key, for the log, which never says which letter. */
+    fun kind(code: Int): String = if (code in LETTERS) "letter" else name(code)
+
+    // KeyEvent's meta state flags, after normalizeMetaState.
+    private const val META_SHIFT = 0x1
+    private const val META_ALT = 0x2
+    private const val META_SYM = 0x4
+    private const val META_FUNCTION = 0x8
+    private const val META_CTRL = 0x1000
+    private const val META_META = 0x10000
+    private const val META_CAPS_LOCK = 0x100000
+    private const val META_ANY = META_SHIFT or META_ALT or META_SYM or META_FUNCTION or META_CTRL or META_META or META_CAPS_LOCK
+
+    /**
+     * Another modifier is down (or Caps lock is on) as [code] goes down, from its normalized meta state: it's a combination,
+     * so the hold stays out of it. A modifier's own flag doesn't count, since its own press carries it.
+     */
+    fun combined(code: Int, meta: Int): Boolean {
+        val own = when (code) {
+            59, SHIFT -> META_SHIFT
+            ALT, 58 -> META_ALT
+            SYM -> META_SYM
+            FN -> META_FUNCTION
+            113, 114 -> META_CTRL or META_FUNCTION
+            else -> 0
+        }
+        return (meta and META_ANY and own.inv()) != 0
     }
 
     /**

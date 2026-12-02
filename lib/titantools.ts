@@ -36,8 +36,8 @@ export type State = {
   widgets: WidgetButton[];
   /** A widget button just added, whose page opens next (#11), or null. */
   widgetAdded: string | null;
-  /** The retired helper apps that are still installed, to remove. */
-  helpers: { packageName: string; label: string }[];
+  /** The helper apps, for apps that launch apps (Shortcut keys, Key Mapper): each with its tool, and installed or not. */
+  helpers: Helper[];
   night: { on: boolean; active: boolean; extraDim: boolean; dimLevel: number; darkTheme: boolean };
   oldApps: { packageName: string; name: string; tool: "light" | "scale" | "hold"; running: boolean }[];
   titanKeys: { installed: boolean; selected: boolean };
@@ -125,8 +125,17 @@ async function then<T>(work: Promise<T>) {
   await work;
   await state.refresh();
 }
-/** Android's uninstall question for a retired helper app. */
-export const removeHelper = (packageName: string) => native("removeHelper", { packageName });
+/** A helper app: [tool] is the Shortcuts tool it runs, and [slot] the widget slot for "widget". */
+export type Helper = {
+  packageName: string; label: string; installed: boolean;
+  tool: "scale" | "rotation" | "flash" | "night" | "play" | "kill" | "widget"; slot: number;
+};
+
+/** Whether a helper app's tool is on (a widget slot counts once a widget button sits in it). */
+export const helperToolOn = (s: State, h: Helper) => h.tool === "widget" ? s.widgets.some(w => w.slot === h.slot) : s[h.tool].on;
+
+/** Installs a helper app from TitanTools' own copy. Android asks first. */
+export const installHelper = (packageName: string) => native("installHelper", { packageName });
 /** The new widget button's page was opened: it isn't opened again. */
 export const widgetAddedSeen = () => then(native("widgetAddedSeen"));
 /** Opens the widget button setup: a new one without [id], else pick another button of that one. */

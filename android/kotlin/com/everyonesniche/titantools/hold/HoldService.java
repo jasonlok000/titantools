@@ -46,7 +46,7 @@ public final class HoldService extends AccessibilityService
     private boolean enabled, passwords, haptic, dead, titanKeysSelected, oldAppOn;
     private boolean editorActive, editorPassword, screenUsable = true;
     private int threshold = Prefs.DEFAULT_HOLD_MILLIS;
-    /** Hold a letter for an action (KeyRemap): the settings, and the key being watched (-1 for none). */
+    /** Hold a key for an action (KeyRemap): the settings, and the key being watched (-1 for none), by its saved code. */
     private boolean remapOn, remapFired, remapSwallowed;
     private java.util.Map<Integer, String> remapMap = java.util.Collections.emptyMap();
     private int remapHold = KeyRemap.DEFAULT_HOLD, remapKey = -1;
@@ -265,10 +265,13 @@ public final class HoldService extends AccessibilityService
      * With Shizuku the press is held back: the hold timer runs the action (and the release is taken), or on an earlier release
      * the click is sent again (KeyInjector). Without Shizuku the press goes on to the app (it can't be sent later); the repeats
      * are taken and the action runs at the hold time.
+     * Shift, Alt, Sym and fn (RemapRule.MODIFIERS) are only watched: every event of theirs goes on, so they work with other
+     * keys as always, and held alone for the hold time the action runs as well. Another key going down ends the watch.
      * Returns whether to take the event, or null when it isn't one of these keys.
      */
     private Boolean remap(KeyEvent e) {
-        int key = e.getKeyCode();
+        int key = RemapRule.INSTANCE.canonical(e.getKeyCode());
+        boolean watchOnly = RemapRule.INSTANCE.getMODIFIERS().contains(key);
         long now = e.getEventTime();
         if (e.getAction() == KeyEvent.ACTION_UP) {
             if (key != remapKey) return null;
@@ -278,9 +281,10 @@ public final class HoldService extends AccessibilityService
             remapKey = -1;
             remapFired = false;
             remapSwallowed = false;
+            if (watchOnly) return null;
             if (fired) return Boolean.TRUE;
             if (!swallowed) return null;
-            boolean sent = KeyInjector.INSTANCE.press(key, 0);
+            boolean sent = KeyInjector.INSTANCE.press(e.getKeyCode(), 0);
             log("key click sent again", sent ? "ok" : "FAILED");
             return Boolean.TRUE;
         }
@@ -290,7 +294,8 @@ public final class HoldService extends AccessibilityService
             remapSwallowed = false;
             String hold = remapMap.get(key);
             if (!remapOn || hold == null) return null;
-            String why = modified(e) ? "a modifier is down" : !screenUsable ? "screen off or locked"
+            String why = RemapRule.INSTANCE.combined(key, KeyEvent.normalizeMetaState(e.getMetaState())) ? "a modifier is down"
+                    : !screenUsable ? "screen off or locked"
                     : typing() ? "you're typing (a text field, or TitanKeys is open)" : null;
             if (why != null) {
                 log("key action stood down", why + ": " + facts(key, e));
@@ -300,6 +305,10 @@ public final class HoldService extends AccessibilityService
             remapDownTime = e.getDownTime();
             main.removeCallbacks(holdDue);
             main.postAtTime(holdDue, remapDownTime + remapHold);
+            if (watchOnly) {
+                log("key watched (modifier)", facts(key, e));
+                return null;
+            }
             // Back always goes straight through: never held back, so a plain Back is exactly as it was.
             if (key != KeyRemap.BACK && KeyInjector.INSTANCE.ready()) {
                 remapSwallowed = true;
@@ -310,6 +319,15 @@ public final class HoldService extends AccessibilityService
             return null;
         }
         if (key != remapKey) return null;
+        if (watchOnly) {
+            if (!remapFired && now - remapDownTime >= remapHold) {
+                remapFired = true;
+                main.removeCallbacks(holdDue);
+                log("key action fired", "held " + (now - remapDownTime) + "ms: " + facts(key, e));
+                fire(remapMap.get(key));
+            }
+            return null;
+        }
         if (remapFired) return Boolean.TRUE;
         // Its repeats never reach the app (no "aaaa" in a launcher search); the hold timer runs the action.
         if (now - remapDownTime < remapHold) return Boolean.TRUE;

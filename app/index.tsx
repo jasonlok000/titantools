@@ -28,8 +28,8 @@ export default function Home() {
       <Field label="Start Shizuku again" onPress={() => void open("shizukuApp")}>{""}</Field>
     </Section>}
     {needsSetup && <Section title="Setup">
-      <Field label="Set up TitanTools" href="/setup">To do</Field>
-      <Note>Three quick steps with Shizuku, the app that lets TitanTools change the key light, the screen and the keys.</Note>
+      <Field label="Set up Shizuku" href="/setup">To do</Field>
+      <Note>Three quick steps with Shizuku, the app that lets TitanTools change the key light, the screen and the keys. Not every tool needs it: Flashlight, Play/Pause, widget buttons and Keys for actions work without it.</Note>
     </Section>}
 
     <Section title="Keyboard light">

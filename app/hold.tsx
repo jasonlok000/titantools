@@ -16,6 +16,7 @@ export default function Hold() {
   return <Screen title="Hold Symbols" subtitle="Hold a letter to type the symbol printed on it. Tap it for the letter.">
     {titanKeys.selected && <Note>TitanKeys is your keyboard, and it does holds itself, so this waits. It comes back when you switch keyboards.</Note>}
     <Section title="Accessibility">
+      <Note>Hold Symbols needs Accessibility, to see the letter you hold, and Shizuku, to type the symbol. Accessibility sees key presses only, never what's on the screen, and keeps nothing.</Note>
       <Field label="Turn on in Accessibility" onPress={() => void open("accessibility")}>{hold.accessibility ? "On" : "Off"}</Field>
       {!hold.accessibility && <>
         <Note>Find TitanTools: Hold Symbols in the list and turn it on. Android says it's restricted? Open App info, tap ⋮, pick Allow restricted settings, then try again.</Note>

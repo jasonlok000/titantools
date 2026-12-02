@@ -53,6 +53,9 @@ const system = [
   { value: "global:screenshot", label: "Screenshot" },
 ];
 
+/** Shift, Alt, Sym and fn (RemapRule.MODIFIERS): their presses always go through, so they work as usual. */
+const modifiers = [60, 57, 63, 119];
+
 /** One key's hold action: an action, or an app to open. */
 export default function RemapKey() {
   const { key } = useRouteParams("/remap/[key]");
@@ -72,6 +75,12 @@ export default function RemapKey() {
   return <Screen title={`Hold ${k.name}`} subtitle={k.hold?.label ?? "Nothing yet"}>
     {k.code === 4 && <Section title="Back">
       <Note>A quick press of Back always goes back as usual. Only holding it runs the action, and then that hold doesn't go back.</Note>
+    </Section>}
+    {modifiers.includes(k.code) && <Section title={k.name}>
+      <Note>{`${k.name} works as usual, alone or with another key. Hold it by itself and the action runs as well.`}</Note>
+    </Section>}
+    {k.code === 187 && <Section title="Square">
+      <Note>A quick press still opens your recent apps. Only holding it runs the action.</Note>
     </Section>}
     <Section title="TitanTools">
       <SettingsChoices value={current} options={[...tools, ...widgets]} onChange={pick} />

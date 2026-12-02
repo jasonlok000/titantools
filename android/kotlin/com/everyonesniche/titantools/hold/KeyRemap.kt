@@ -10,9 +10,9 @@ import com.everyonesniche.titantools.quick.TriggerActivity
 import org.json.JSONObject
 
 /**
- * Keys for actions, kept simple like Key Mapper (owner, 2026-11-24): hold a key (RemapRule.KEYS: letters, numbers,
- * punctuation, Space, Enter, Backspace and Back) to open an app or run an action, only while you're not typing. No special
- * buttons and no double presses.
+ * Keys for actions, kept simple like Key Mapper (owner, 2026-11-24): hold a key (RemapRule.KEYS: Space, Enter, Backspace,
+ * Shift, Alt, Sym, fn, Back, the square button and the letters) to open an app or run an action, only while you're not
+ * typing. No double presses.
  *
  * Saved as a JSON object, key code → action id: "app:<package>", "do:<TriggerActivity action>", "widget:<1-5>",
  * "global:<home|back|recents|notifications|quick|lock|screenshot>" or "set:<Toggles id>".
@@ -25,30 +25,11 @@ object KeyRemap {
     const val DEFAULT_HOLD = 500
 
     /**
-     * Back is the one special key (owner, 2026-11-24): hold only, and its press is never held back, even with Shizuku, so a
-     * plain Back always reaches TitanKeys and the app as it is.
+     * Back (owner, 2026-11-24): hold only, and its press is never held back, even with Shizuku, so a plain Back always reaches
+     * TitanKeys and the app as it is. Shift, Alt, Sym and fn go further (RemapRule.MODIFIERS): none of their events is taken.
      */
     const val BACK = KeyEvent.KEYCODE_BACK
     val KEYS = RemapRule.KEYS
-
-    /**
-     * The keys to offer: letters, Space, Enter, Backspace and Back always; numbers and punctuation only where the built-in
-     * keyboard has them, so the list holds no keys the phone doesn't have. A key that already has an action stays listed.
-     */
-    fun available(context: Context): List<Int> {
-        val extra = KEYS.filter { it !in RemapRule.ALWAYS }
-        val has = BooleanArray(extra.size)
-        try {
-            for (id in android.view.InputDevice.getDeviceIds()) {
-                val d = android.view.InputDevice.getDevice(id) ?: continue
-                if (d.isVirtual || d.isExternal || !d.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD)
-                    || d.keyboardType != android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) continue
-                d.hasKeys(*extra.toIntArray()).forEachIndexed { i, yes -> if (yes) has[i] = true }
-            }
-        } catch (error: Exception) { }
-        val set = map(context).keys
-        return KEYS.filter { it in RemapRule.ALWAYS || it in set || has[extra.indexOf(it)] }
-    }
 
     val GLOBALS = linkedMapOf(
         "home" to ("Home" to AccessibilityService.GLOBAL_ACTION_HOME),
@@ -64,7 +45,7 @@ object KeyRemap {
 
     fun holdMillis(context: Context): Int = Prefs.of(context).getInt(HOLD, DEFAULT_HOLD).takeIf { it in HOLD_TIMES } ?: DEFAULT_HOLD
 
-    /** The keys' actions. Anything saved for another key by builds 29–40 is left out. */
+    /** The keys' actions. Anything saved for another key (builds 29–40, the number and punctuation keys of 1.2.0) is left out. */
     fun map(context: Context): Map<Int, String> {
         val json = try { JSONObject(Prefs.of(context).getString(MAP, null) ?: "{}") } catch (error: Exception) { JSONObject() }
         return json.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.takeIf { it in KEYS }?.let { it to json.getString(k) } }.toMap()

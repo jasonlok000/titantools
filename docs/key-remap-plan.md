@@ -10,8 +10,13 @@ launcher).
   every key stays TitanKeys'.
 - **Long hold only.** A tap is never touched. Keep it simple and focused.
 - **Actions:** launch an app, or change a setting. No key-to-key remapping.
-- **The helper apps go** (TT - Switch layout, Rotate, Flashlight, Night mode, Play/Pause, Kill app, Widget 1–5). They exist so
-  the stock remap had something to launch; a hold can run those actions natively.
+- **The helper apps stay** (owner, 2026-12-02, #2, overriding the 2026-11-24 plan to retire them): TT - Switch layout,
+  Rotate, Flashlight, Night mode, Play/Pause, Kill app, Widget 1–5. They are launch targets for other software (the phone's
+  Shortcut keys, Key Mapper and the like), which has more functions than TitanTools' holds. Each shows up on the Shortcuts
+  screen, to install, once its tool is on.
+- **Which keys** (owner, 2026-12-02, #9): Space, Enter, Backspace, Shift, Alt, Sym, fn (Ctrl), Back, the square (recents)
+  button, and the letters. No numbers or punctuation. Not Home: Android's own key rules take it before an Accessibility
+  service sees it. Shift, Alt, Sym and fn are only watched, never held back, so they work as always with other keys.
 
 ## How
 

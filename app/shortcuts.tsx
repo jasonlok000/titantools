@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { Field, Screen, Section, Toggle, navigate, useSnapshot } from "ink";
-import { open, pickWidget, removeHelper, set, state, widgetAddedSeen } from "../lib/titantools";
+import { helperToolOn, installHelper, open, pickWidget, set, state, widgetAddedSeen } from "../lib/titantools";
 import { Note } from "../lib/note";
 
 /**
- * One-press actions. Hold a key for any of them (Keys for actions), or use TitanTools' Android shortcuts where a place takes
- * one. The old helper apps are retired (#2): any still installed can be removed here.
+ * One-press actions. Hold a key for any of them (Keys for actions), or use a tiny helper app per action (#2: they stay), for
+ * apps that launch apps: the phone's Shortcut keys, Key Mapper and the like. Each helper app shows up once its tool is on.
+ * TitanTools also offers Android shortcuts for the places that take them.
  */
 export default function Shortcuts() {
   const result = useSnapshot(state);
@@ -17,9 +18,11 @@ export default function Shortcuts() {
     navigate({ path: "/widget/[id]", params: { id: added } });
   }, [added]);
   if (result.status !== "ready") return <Screen title="Shortcuts" />;
-  const { scale, rotation, flash, night, play, kill, widgets, helpers } = result.data;
+  const s = result.data;
+  const { scale, rotation, flash, night, play, kill, widgets } = s;
+  const helpers = s.helpers.filter(h => helperToolOn(s, h));
   const slotName = (slot: number) => slot ? `Widget ${slot}` : "No slot";
-  return <Screen title="Shortcuts" subtitle="Turn one on, then hold a key for it in Keys for actions.">
+  return <Screen title="Shortcuts" subtitle="Turn one on, then hold a key for it in Keys for actions, or use its little app.">
     <Section title="Actions">
       <Toggle label="Switch layout" subtitle={scale.on ? "Phone and tablet layout" : "Off"}
         value={scale.on} onChange={on => void set("scale_on", on)} />
@@ -38,15 +41,16 @@ export default function Shortcuts() {
     <Section title="Widget buttons">
       {widgets.map(w => <Field key={w.id} label={w.name} href={`/widget/${w.id}`}>{w.ok ? slotName(w.slot) : "Pick again"}</Field>)}
       <Field label="Add a widget button" onPress={() => void pickWidget()}>{""}</Field>
-      <Note>Presses one button on any app's widget. Put it in a slot, then hold a key for that slot in Keys for actions.</Note>
+      <Note>Presses one button on any app's widget. Put it in a slot, then hold a key for that slot in Keys for actions, or use that slot's little app.</Note>
     </Section>
-    <Section title="Side button">
-      <Note>Where Shortcut keys takes a shortcut, pick TitanTools there, then the action.</Note>
+    <Section title="Little apps for other key apps">
+      {helpers.length === 0
+        ? <Note>Turn on an action above, and its little app shows up here.</Note>
+        : helpers.map(h => <Field key={h.packageName} label={h.label}
+          onPress={h.installed ? undefined : () => void installHelper(h.packageName)}>{h.installed ? "Installed" : "Install"}</Field>)}
+      <Note>Each action has a tiny app of its own, for apps that open apps: the phone's Shortcut keys, Key Mapper and the like. Android asks once per app.</Note>
+      <Note>Where Shortcut keys takes a shortcut instead, pick TitanTools there, then the action.</Note>
       <Field label="Open Shortcut keys" onPress={() => void open("shortcutKeys")}>{""}</Field>
     </Section>
-    {helpers.length > 0 && <Section title="Remove the old TT apps">
-      <Note>Holding a key now does what these little apps did, so you can remove them. Until you do, they keep working.</Note>
-      {helpers.map(h => <Field key={h.packageName} label={`Remove ${h.label}`} onPress={() => void removeHelper(h.packageName)}>{""}</Field>)}
-    </Section>}
   </Screen>;
 }
