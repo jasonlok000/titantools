@@ -54,7 +54,7 @@ class WidgetButtonActivity : Activity() {
             val pressed = try { WidgetButton.press(target) } catch (error: Exception) { Log.w(TAG, "Widget button", error); false }
             Log.i(TAG, "Widget button ${picked.name}: ${if (pressed) "pressed" else "couldn't press"} (${WidgetButton.pressKind(target)})")
             // A moment for the widget's action to start before the host goes.
-            val said = if (picked.slot > 0) "Widget ${picked.slot} – ${picked.app}" else picked.name
+            val said = if (picked.slot > 0) "Widget button ${picked.slot} – ${picked.app}" else picked.name
             main.postDelayed({ close(if (pressed) said else "Pick the widget again in TitanTools.") }, 600)
             return
         }

@@ -1,6 +1,10 @@
 import { Field, Section } from "ink";
 import type { IconAsset } from "ink/assets";
-import { bedtime, devices, flashlightOn, playPause, screenRotation } from "ink/icons";
+import {
+  arrowBack, batterySaver, bedtime, bluetooth, brightnessAuto, brightnessHigh, brightnessLow, cancelPresentation, darkMode, devices,
+  doNotDisturbOn, filterNone, flashlightOn, flight, globe, home, keyboard, locationOn, lock, nfc, notifications, playPause, screenLockRotation,
+  screenRotation, screenshot, skipNext, skipPrevious, toggleOn, vibration, volumeDown, volumeUp, wifi, wifiTethering,
+} from "ink/icons";
 import { helperToolOn, installHelper, pinShortcut, set, setRemap, type Helper, type Setting, type State } from "./titantools";
 import { Note } from "./note";
 
@@ -40,35 +44,35 @@ export const tiles: (Thing & { icon: IconAsset; tile: string; settings: boolean 
 ];
 
 /** Step 1's "More things": everything else, as one plain list (widget buttons have a row of their own there). */
-export const more: Thing[] = [
-  { id: "set:keylight", name: "Key light on or off", does: "Turns the keyboard's light off, or back on" },
-  { id: "do:kill", name: "Close the app you're in", does: "Fully closes the app in front of you", tool: tools.kill },
-  { id: "set:dnd", name: "Do Not Disturb on or off", does: "Silences calls and alerts, or lets them through again" },
-  { id: "set:ringer", name: "Ringer or vibrate", does: "Switches the ringer between sound and vibrate" },
-  { id: "set:brightness_auto", name: "Auto-brightness on or off", does: "Lets the phone set the screen's brightness, or not" },
-  { id: "set:brightness_up", name: "Brighter screen", does: "Makes the screen a little brighter" },
-  { id: "set:brightness_down", name: "Dimmer screen", does: "Makes the screen a little dimmer" },
-  { id: "set:autorotate", name: "Auto-rotate on or off", does: "Lets the screen turn when you turn the phone, or not" },
-  { id: "set:next", name: "Next track", does: "Skips to the next song or video" },
-  { id: "set:previous", name: "Previous track", does: "Goes back to the last song or video" },
-  { id: "set:volume_up", name: "Volume up", does: "Turns the sound up a step" },
-  { id: "set:volume_down", name: "Volume down", does: "Turns the sound down a step" },
-  { id: "set:wifi", name: "Wi-Fi", does: "Opens the Wi-Fi panel" },
-  { id: "set:internet", name: "Internet", does: "Opens Wi-Fi, mobile data and airplane mode" },
-  { id: "set:bluetooth", name: "Bluetooth", does: "Opens Bluetooth settings" },
-  { id: "set:hotspot", name: "Hotspot", does: "Opens hotspot settings" },
-  { id: "set:nfc", name: "NFC", does: "Opens the NFC panel" },
-  { id: "set:location", name: "Location", does: "Opens location settings" },
-  { id: "set:airplane", name: "Airplane mode", does: "Opens airplane mode settings" },
-  { id: "set:battery_saver", name: "Battery saver", does: "Opens battery saver settings" },
-  { id: "set:dark_theme", name: "Dark theme", does: "Opens dark theme settings" },
-  { id: "global:home", name: "Home screen", does: "Goes to the home screen" },
-  { id: "global:back", name: "Go back", does: "Goes back, like the Back key" },
-  { id: "global:recents", name: "Recent apps", does: "Shows the apps you used last" },
-  { id: "global:notifications", name: "Notifications", does: "Pulls down your notifications" },
-  { id: "global:quick", name: "Quick settings", does: "Pulls down the quick settings" },
-  { id: "global:lock", name: "Lock the phone", does: "Turns the screen off and locks the phone" },
-  { id: "global:screenshot", name: "Screenshot", does: "Takes a picture of the screen" },
+export const more: (Thing & { icon: IconAsset })[] = [
+  { id: "set:keylight", name: "Key light on or off", does: "Turns the keyboard's light off, or back on", icon: keyboard },
+  { id: "do:kill", name: "Close the app you're in", does: "Fully closes the app in front of you", tool: tools.kill, icon: cancelPresentation },
+  { id: "set:dnd", name: "Do Not Disturb on or off", does: "Silences calls and alerts, or lets them through again", icon: doNotDisturbOn },
+  { id: "set:ringer", name: "Ringer or vibrate", does: "Switches the ringer between sound and vibrate", icon: vibration },
+  { id: "set:brightness_auto", name: "Auto-brightness on or off", does: "Lets the phone set the screen's brightness, or not", icon: brightnessAuto },
+  { id: "set:brightness_up", name: "Brighter screen", does: "Makes the screen a little brighter", icon: brightnessHigh },
+  { id: "set:brightness_down", name: "Dimmer screen", does: "Makes the screen a little dimmer", icon: brightnessLow },
+  { id: "set:autorotate", name: "Auto-rotate on or off", does: "Lets the screen turn when you turn the phone, or not", icon: screenLockRotation },
+  { id: "set:next", name: "Next track", does: "Skips to the next song or video", icon: skipNext },
+  { id: "set:previous", name: "Previous track", does: "Goes back to the last song or video", icon: skipPrevious },
+  { id: "set:volume_up", name: "Volume up", does: "Turns the sound up a step", icon: volumeUp },
+  { id: "set:volume_down", name: "Volume down", does: "Turns the sound down a step", icon: volumeDown },
+  { id: "set:wifi", name: "Wi-Fi", does: "Opens the Wi-Fi panel", icon: wifi },
+  { id: "set:internet", name: "Internet", does: "Opens Wi-Fi, mobile data and airplane mode", icon: globe },
+  { id: "set:bluetooth", name: "Bluetooth", does: "Opens Bluetooth settings", icon: bluetooth },
+  { id: "set:hotspot", name: "Hotspot", does: "Opens hotspot settings", icon: wifiTethering },
+  { id: "set:nfc", name: "NFC", does: "Opens the NFC panel", icon: nfc },
+  { id: "set:location", name: "Location", does: "Opens location settings", icon: locationOn },
+  { id: "set:airplane", name: "Airplane mode", does: "Opens airplane mode settings", icon: flight },
+  { id: "set:battery_saver", name: "Battery saver", does: "Opens battery saver settings", icon: batterySaver },
+  { id: "set:dark_theme", name: "Dark theme", does: "Opens dark theme settings", icon: darkMode },
+  { id: "global:home", name: "Home screen", does: "Goes to the home screen", icon: home },
+  { id: "global:back", name: "Go back", does: "Goes back, like the Back key", icon: arrowBack },
+  { id: "global:recents", name: "Recent apps", does: "Shows the apps you used last", icon: filterNone },
+  { id: "global:notifications", name: "Notifications", does: "Pulls down your notifications", icon: notifications },
+  { id: "global:quick", name: "Quick settings", does: "Pulls down the quick settings", icon: toggleOn },
+  { id: "global:lock", name: "Lock the phone", does: "Turns the screen off and locks the phone", icon: lock },
+  { id: "global:screenshot", name: "Screenshot", does: "Takes a picture of the screen", icon: screenshot },
 ];
 
 /** What any saved action is, in plain words: a tile, a More things item, an app or a widget button. */
@@ -84,6 +88,35 @@ export function thing(s: State, id: string): Thing {
     return { id, name: widget?.name ?? `Widget button ${id.slice(7)}`, does: "Presses a button on a widget" };
   }
   return { id, name: id, does: "" };
+}
+
+/** Longest title line that stays clear of the header's ← (about 16 characters at the title size; 20 reach the arrow). */
+const TITLE_LINE = 16;
+
+/** [words] filled into lines of at most [width] characters (a longer word gets a line of its own). */
+function fill(words: string[], width: number): string[] {
+  const lines: string[] = [];
+  for (const word of words) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= width) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+/**
+ * A long title broken into even lines, so it doesn't run up against the ← at the top right (Ink's large header wraps right
+ * to the arrow's edge). A title that fits on one line stays as it is; a word longer than a line is left to Ink.
+ */
+export function roomyTitle(title: string): string {
+  const words = title.split(" ").filter(Boolean);
+  if (title.length <= TITLE_LINE + 2 || words.length < 2) return title;
+  const count = fill(words, TITLE_LINE).length;
+  for (let width = Math.max(...words.map(w => w.length)); width < TITLE_LINE; width++) {
+    const lines = fill(words, width);
+    if (lines.length <= count) return lines.join("\n");
+  }
+  return fill(words, TITLE_LINE).join("\n");
 }
 
 /** The little TT app that starts this action from apps that open apps (the side button's Shortcut keys), if it has one. */
@@ -143,9 +176,8 @@ export function AlsoStart({ s, id, name }: { s: State; id: string; name: string 
   const pin = pinFor(s, id, name);
   if (!shown && !pin) return null;
   return <Section title="Also start it from the side button or home screen">
-    {shown && <Field label={shown.label} onPress={shown.installed ? undefined : () => void installHelper(shown.packageName)}>
-      {shown.installed ? "Installed" : "Install"}</Field>}
-    {shown && <Note>The little app is for apps that open apps: the phone's Shortcut keys (where the side button is set), Key Mapper and the like. Android asks once.</Note>}
+    {shown && <Field label={`Add the app "${shown.label}"`} onPress={() => void installHelper(shown.packageName)}>{""}</Field>}
+    {shown && <Note>A little app for apps that open apps: the phone's Shortcut keys (where the side button is set), Key Mapper and the like. Android asks first. Adding it again brings it up to date.</Note>}
     {pin && <Field label="Add a shortcut to the home screen" onPress={() => void pin()}>{""}</Field>}
   </Section>;
 }

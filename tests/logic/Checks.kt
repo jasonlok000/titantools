@@ -13,6 +13,7 @@ import com.everyonesniche.titantools.rotate.RotationRule
 import com.everyonesniche.titantools.quick.NightRule
 import com.everyonesniche.titantools.quick.WidgetList
 import com.everyonesniche.titantools.quick.KillRule
+import com.everyonesniche.titantools.quick.AppLetters
 import com.everyonesniche.titantools.scale.ScaleMath
 import com.everyonesniche.titantools.scale.ScaleSettings
 import com.everyonesniche.titantools.scale.WmOutput
@@ -407,6 +408,14 @@ private fun killApp() {
     check("kill: package names", KillRule.valid("com.android.deskclock") && !KillRule.valid("com.x; rm -rf") && !KillRule.valid("nodots"))
 }
 
+private fun appLetters() {
+    check("apps: letters", AppLetters.letterOf("Camera") == "C" && AppLetters.letterOf("état") == "E" && AppLetters.letterOf("1VALET") == "#" &&
+        AppLetters.letterOf("淘宝") == "#" && AppLetters.letterOf("") == "#")
+    val sorted = AppLetters.sorted(listOf("淘宝", "Camera", "1VALET", "adobe", "Zoom", "微信")) { it }
+    check("apps: one # group, at the end", sorted == listOf("adobe", "Camera", "Zoom", "1VALET", "微信", "淘宝"))
+    check("apps: # shows once", sorted.map { AppLetters.letterOf(it) }.zipWithNext().count { (a, b) -> a != b } == 3)
+}
+
 private fun nightTyping() {
     val A = LightRule.Activity.Screen
     check("night typing: on and Night mode on gives Typing", LightRule.effectiveActivity(A, true, true) == LightRule.Activity.Typing)
@@ -415,6 +424,7 @@ private fun nightTyping() {
 }
 
 fun main() {
+    appLetters()
     nightTyping()
     killApp()
     widgetList()

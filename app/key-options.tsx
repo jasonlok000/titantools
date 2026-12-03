@@ -26,8 +26,8 @@ export default function KeyOptions() {
       {!remap.service && <Needs what="Accessibility" />}
     </Section>
     <Section title="Turn it off">
-      <Toggle label="Hold a key is on" value={remap.on} onChange={on => void set("remap_on", on)} />
-      <Note>Off, held keys do nothing extra. Your shortcuts stay here for when you turn it back on.</Note>
+      <Toggle label="Held keys run their shortcuts" value={remap.on} onChange={on => void set("remap_on", on)} />
+      <Note>Switched off, held keys do nothing extra. Your shortcuts stay here for when you switch it back on.</Note>
     </Section>
   </Screen>;
 }

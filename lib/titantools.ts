@@ -89,8 +89,8 @@ export const pinShortcut = (action: string, label: string, entry?: string) => na
 export const openSlider = (kind: "level" | "dark" | "dim") => native("lightSlider", { kind });
 /** Sets key [code]'s hold action, or clears it with "". */
 export const setRemap = (code: number, action: string) => then(native("remapSet", { key: code, action }));
-/** Opens the app list (step 1's "Open an app"); the pick comes back as State.appPicked. */
-export const pickApp = () => native("pickApp");
+/** Opens the app list (step 1's "Open an app", or a shortcut's "Change app" with [change]); the pick comes back as State.appPicked. */
+export const pickApp = (change = false) => native("pickApp", { change });
 /** The picked app was taken to step 2. */
 export const appPickedSeen = () => then(native("appPickedSeen"));
 

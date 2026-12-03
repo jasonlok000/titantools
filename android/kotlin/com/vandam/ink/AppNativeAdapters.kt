@@ -191,7 +191,8 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "lightSlider" -> activity.startActivity(Intent(activity, com.everyonesniche.titantools.light.SliderActivity::class.java)
                 .putExtra(com.everyonesniche.titantools.light.SliderActivity.EXTRA_KIND, data.getString("kind")))
             "captureStop" -> KeyCapture.stop()
-            "pickApp" -> activity.startActivity(Intent(activity, com.everyonesniche.titantools.quick.AppPickerActivity::class.java))
+            "pickApp" -> activity.startActivity(Intent(activity, com.everyonesniche.titantools.quick.AppPickerActivity::class.java)
+                .putExtra(com.everyonesniche.titantools.quick.AppPickerActivity.EXTRA_CHANGE, data.optBoolean("change")))
             "appPickedSeen" -> Prefs.of(activity).edit().remove(Prefs.APP_PICKED).commit()
             "remapSet" -> {
                 com.everyonesniche.titantools.hold.KeyRemap.set(activity, data.getInt("key"), data.getString("action"))

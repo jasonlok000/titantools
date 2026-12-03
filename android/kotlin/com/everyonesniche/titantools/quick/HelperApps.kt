@@ -23,8 +23,8 @@ object HelperApps {
         Helper("com.everyonesniche.titantools.flashlight", "TT - Flashlight", "flashlight", "flash"),
         Helper("com.everyonesniche.titantools.night", "TT - Night mode", "night", "night"),
         Helper("com.everyonesniche.titantools.playpause", "TT - Play/Pause", "playpause", "play"),
-        Helper("com.everyonesniche.titantools.kill", "TT - Kill app", "kill", "kill"),
-    ) + (1..WidgetList.SLOTS).map { Helper("com.everyonesniche.titantools.widget$it", "TT - Widget $it", "widget$it", "widget", it) }
+        Helper("com.everyonesniche.titantools.kill", "TT - Close app", "kill", "kill"),
+    ) + (1..WidgetList.SLOTS).map { Helper("com.everyonesniche.titantools.widget$it", "TT - Widget button $it", "widget$it", "widget", it) }
 
     fun installed(context: Context, helper: Helper): Boolean = try {
         context.packageManager.getPackageInfo(helper.packageName, 0)

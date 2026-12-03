@@ -21,7 +21,7 @@ export default function HoldAKey() {
       <Needs what="Accessibility" />
     </Section>}
     {!s.remap.on && shortcuts.length > 0 &&
-      <Field label="Hold a key is off" onPress={() => void set("remap_on", true)}>Turn on</Field>}
+      <Field label="Turn your shortcuts back on" onPress={() => void set("remap_on", true)}>{""}</Field>}
     {shortcuts.length === 0 && <Note>No shortcuts yet. Add one, then hold its key to try it.</Note>}
     {shortcuts.map(k => {
       const t = thing(s, k.hold!.id);
