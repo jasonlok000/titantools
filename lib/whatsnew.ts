@@ -10,6 +10,8 @@ const notes: Record<number, string[]> = {
     "Control keyboard backlight: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
     "Adding a widget button opens its page. Each action's little TT app shows up once you turn that action on.",
     "A simpler layout: Keyboard, Actions and Permissions. Each action's page shows every way to start it, and Permissions says which tools need what, so you can skip what you don't use.",
+    "Actions and Keys for actions are one screen now: each action shows the key that runs it, and the home screen says how many keys are set.",
+    "A tool's options stay hidden until you turn it on. Phone's own is gone, since the toggle already does that.",
     "The TitanKeys card shows which features work together with TitanKeys on this phone.",
   ],
   42: [
