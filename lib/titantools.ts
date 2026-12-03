@@ -149,6 +149,17 @@ export function titanKeysChecklist(s: State): CheckItem[] {
   ];
 }
 
+/**
+ * How many permissions a tool that is on still waits for (#13): Accessibility for Hold Symbols (unless TitanKeys does holds)
+ * or Keys for actions, and Shizuku for any Shizuku tool. Do Not Disturb and system settings are asked for when used.
+ */
+export function permissionsToDo(s: State): number {
+  const holds = s.hold.on && !s.titanKeys.selected;
+  const accessibility = (holds || s.remap.on) && !s.hold.accessibility;
+  const shizuku = (s.light.on || holds || s.scale.on || s.rotation.on || s.night.on || s.kill.on) && !ready(s);
+  return Number(accessibility) + Number(shizuku);
+}
+
 /** How many of the Shortcuts are on, for the home card. */
 export const shortcutsOn = (s: State) => [s.scale.on, s.rotation.on, s.flash.on, s.night.on, s.play.on, s.kill.on].filter(Boolean).length + s.widgets.length;
 
