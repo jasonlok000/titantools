@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Field, Screen, Section, SettingsChoices, TextInput, useSnapshot } from "ink";
-import { open, set, state } from "../lib/titantools";
-import { Note } from "../lib/note";
+import { Field, Section, SettingsChoices, TextInput } from "ink";
+import { open, set, type State } from "./titantools";
+import { Note } from "./note";
 
 /** The range TitanTools accepts for a custom size (ScaleSettings). 0 is the phone's own size. */
 const MIN = 200;
@@ -49,18 +49,16 @@ function Size({ title, setting, saved, presets, fallback }: {
   </Section>;
 }
 
-export default function Scale() {
-  const result = useSnapshot(state);
-  if (result.status !== "ready") return <Screen title="Scale Toggle" />;
-  const scale = result.data.scale;
-  return <Screen title="Scale Toggle" subtitle="Each press flips between phone layout and tablet layout.">
+/** Switch layout's own options (#13: inside its action page): the side button, and the two sizes. */
+export function LayoutOptions({ scale }: { scale: State["scale"] }) {
+  return <>
     <Section title="Side button">
-      <Note>In Shortcut keys, set the side button's long press to open Scale Toggle. It's in the app list while this tool is on.</Note>
+      <Note>In Shortcut keys, set the side button's long press to open TT - Switch layout. Install that little app below first.</Note>
       <Field label="Open Shortcut keys" onPress={() => void open("shortcutKeys")}>{""}</Field>
       {scale.on && <Field label="Switch now" onPress={() => void open("scaleNow")}>{""}</Field>}
     </Section>
     <Size title="Phone layout" setting="phone_dpi" saved={scale.phoneDpi} presets={phone} fallback={300} />
     <Size title="Tablet layout" setting="tablet_dpi" saved={scale.tabletDpi} presets={tablet} fallback={286} />
     <Note>The phone starts at 300 DPI. Tablet layout has to be lower than phone layout. New sizes kick in on the next switch.</Note>
-  </Screen>;
+  </>;
 }

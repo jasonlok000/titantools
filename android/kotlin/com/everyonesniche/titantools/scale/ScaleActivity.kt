@@ -39,7 +39,7 @@ class ScaleActivity : Activity() {
             return
         }
         if (!Prefs.on(this, Prefs.SCALE_ON)) {
-            complete("Scale Toggle is off. Turn it on in TitanTools.")
+            complete("Switch layout is off. Turn it on in TitanTools.")
             return
         }
         if (Shizuku.running()) start()
