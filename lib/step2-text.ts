@@ -36,5 +36,5 @@ export const step2Text = {
   afterAdding: (helper: string) =>
     `${helper} is ready. Set it on the side button, put it on your home screen, or use it in Key Mapper.`,
   /** Opens Settings › Shortcut keys (Field adds the ›). */
-  setSideButton: "Set the side button",
+  setSideButton: "Set it up natively instead",
 } as const;
