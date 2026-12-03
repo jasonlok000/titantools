@@ -3,14 +3,14 @@ import { clock, levelPercent, luxPercent, openSlider, presetName, set, state, ty
 import { DescribedChoices } from "../lib/choices";
 import { Note } from "../lib/note";
 
-const presetIds: LightPreset[] = ["night_typing", "dark_field", "typing", "always_dark", "phone", "custom"];
+// "Phone's own" is gone (owner, 2026-12-03): Control keyboard backlight off is the phone's own settings.
+const presetIds: LightPreset[] = ["night_typing", "dark_field", "typing", "always_dark", "custom"];
 /** One plain line for each preset: exactly when the keys light. */
 const presetNotes: Record<LightPreset, string> = {
   night_typing: "Lit when it's dark and you're typing. Off the rest of the time.",
   dark_field: "Lit when it's dark and a text box is open.",
   typing: "Lit whenever you're typing, dark or not. Off the rest of the time.",
   always_dark: "Lit when it's dark and the screen is on.",
-  phone: "Your phone's own key light settings. TitanTools stays out of it.",
   custom: "Pick when, and what, below.",
 };
 const presets = presetIds.map(value => ({ value, label: presetName(value), note: presetNotes[value] }));
@@ -26,13 +26,13 @@ const halfHours = Array.from({ length: 48 }, (_, i) => i * 30);
 /** "Light the keys when [darkness] and [activity]", with presets on top. */
 export default function Light() {
   const result = useSnapshot(state);
-  if (result.status !== "ready") return <Screen title="Keyboard light" />;
+  if (result.status !== "ready") return <Screen title="When the keys light" />;
   const { light } = result.data;
   const custom = light.preset === "custom";
   // Key presses light the keys for at least a second, so 0 is only there with the TitanKeys link.
   const stays = (light.activity === "typing" && light.keyPresses ? [1, 2, 5, 10, 30, 60] : [0, 1, 2, 5, 10, 30, 60]);
   const stay = stays.includes(light.staySeconds) ? light.staySeconds : 1;
-  return <Screen title="Keyboard light" subtitle={light.status}>
+  return <Screen title="When the keys light" subtitle={light.status}>
     <Section title="Light the keys">
       <DescribedChoices<LightPreset> value={light.preset} options={presets} onChange={value => void set("light_preset", value)} />
     </Section>
@@ -52,14 +52,14 @@ export default function Light() {
       {light.activity === "typing" && light.keyPresses && !(light.titanKeysKeyboard && !light.linkSeen) &&
         <Note>Without TitanKeys, pressing a key counts as typing.</Note>}
     </Section>}
-    {light.preset !== "phone" && light.nightTyping && <Note>While Night mode is on, the keys light only as you type, whatever you picked here. Change it in Night mode.</Note>}
-    {light.preset !== "phone" && (light.activity !== "screen" || light.nightTyping) && <Section title="Stay lit after">
+    {light.nightTyping && <Note>While Night mode is on, the keys light only as you type, whatever you picked here. Change it in Night mode.</Note>}
+    {(light.activity !== "screen" || light.nightTyping) && <Section title="Stay lit after">
       <SettingsChoices value={String(stay)} options={stays.map(s => ({ value: String(s), label: `${s} seconds` }))}
         onChange={value => void set("light_stay_seconds", Number(value))} />
       <Note>How long the keys stay lit after you stop typing, or close the text box.</Note>
       {light.activity === "typing" && light.keyPresses && <Note>Without TitanKeys there's no 0: a key press keeps the light on for at least a second.</Note>}
     </Section>}
-    {light.preset !== "phone" && <Section title="Brightness and darkness">
+    {<Section title="Brightness and darkness">
       <Field label="Brightness" onPress={() => void openSlider("level")}>{`${levelPercent(light.level)}%`}</Field>
       <Note>How bright the keys are when lit. Tap to slide it, and the keys light up so you can see.</Note>
       {light.darkRoom && <Field label="Dark room below" onPress={() => void openSlider("dark")}>{`${luxPercent(light.darkLux)}%`}</Field>}
@@ -74,6 +74,6 @@ export default function Light() {
       <SettingsChoices value={String(light.nightTo)} options={halfHours.map(m => ({ value: String(m), label: clock(m) }))}
         onChange={value => void set("light_night_to", Number(value))} />
     </Section>}
-    <Note>While this is on, TitanTools runs the phone's key light. Turn it off and the phone's own settings come back.</Note>
+    <Note>While Control keyboard backlight is on, TitanTools runs the phone's key light. Turn it off on the home screen and the phone's own settings come back.</Note>
   </Screen>;
 }

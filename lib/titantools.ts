@@ -2,7 +2,7 @@ import { resource } from "ink";
 import { callNative, onNativeMessage } from "ink/native";
 
 export type LightActivity = "screen" | "field" | "typing";
-export type LightPreset = "night_typing" | "dark_field" | "typing" | "always_dark" | "phone" | "custom";
+export type LightPreset = "night_typing" | "dark_field" | "typing" | "always_dark" | "custom";
 
 export type State = {
   version: string;
@@ -43,7 +43,7 @@ export type State = {
   titanKeys: { installed: boolean; selected: boolean };
   /** Update checks: on or off, a newer version found (or null), and the version code to show what's new for once (0 for none). */
   updates: { on: boolean; available: string | null; whatsNew: number };
-  /** Keys for actions: on or off, the hold time, every key with its hold and double press actions, Accessibility and Shizuku. */
+  /** Holding keys for actions (on the Actions screen): on or off, the hold time, every key with its hold and double press actions, Accessibility and Shizuku. */
   remap: { on: boolean; holdMillis: number; keys: RemapKey[]; service: boolean; shizuku: boolean };
   /** Do Not Disturb access and Modify system settings, which some phone actions ask for (#13). */
   permissions: { dnd: boolean; writeSettings: boolean };
@@ -101,7 +101,7 @@ export const shizukuStopped = (s: State) => s.shizuku.installed && s.shizuku.eve
 
 const presetNames: Record<LightPreset, string> = {
   night_typing: "In the dark, while typing (or swiping)", dark_field: "In the dark, while a text box is open", typing: "While typing (or swiping)",
-  always_dark: "In the dark", phone: "Phone's own", custom: "Custom",
+  always_dark: "In the dark", custom: "Custom",
 };
 export const presetName = (preset: LightPreset) => presetNames[preset];
 
@@ -117,9 +117,9 @@ export const luxPercent = (lux: number) => Math.min(100, Math.max(0, Math.round(
 export const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-/** The light's activity after its preset: what the keys light for. Null for the phone's own settings. */
+/** The light's activity after its preset: what the keys light for. Null for Custom, which keeps its own. */
 const presetActivity: Record<LightPreset, LightActivity | null> = {
-  night_typing: "typing", typing: "typing", dark_field: "field", always_dark: "screen", phone: null, custom: null,
+  night_typing: "typing", typing: "typing", dark_field: "field", always_dark: "screen", custom: null,
 };
 
 /** A connected feature: working ("ok"), its first reason why not ("why"), or not out yet ("soon"). */
@@ -138,12 +138,11 @@ export function titanKeysChecklist(s: State): CheckItem[] {
   const item = (label: string, why: string | null): CheckItem => ({ label, ok: why === null, why: why ?? "" });
   return [
     item("The key light follows your typing in TitanKeys", base
-      ?? (!s.light.on ? "Keyboard light is off"
-        : s.light.preset === "phone" ? "Set to Phone's own"
+      ?? (!s.light.on ? "Control keyboard backlight is off"
         : lightFor === "screen" ? "Set to light whenever the screen is on"
         : noLink)),
-    item("Keys for actions stay out of your way while you type in TitanKeys, exact typing too", base
-      ?? (!s.remap.on ? "Keys for actions is off" : !s.remap.service ? "Turn it on in Accessibility" : noLink)),
+    item("Held keys for actions stay out of your way while you type in TitanKeys, exact typing too", base
+      ?? (!s.remap.on ? "Holding keys is off" : !s.remap.service ? "Turn it on in Accessibility" : noLink)),
     item("Hold Symbols hands holds to TitanKeys", base ?? (!s.hold.on ? "Hold Symbols is off" : null)),
     { label: "Enter to send in stubborn apps like Reddit (TitanKeys 3.1)", ok: false, why: "Coming soon" },
   ];
@@ -151,7 +150,7 @@ export function titanKeysChecklist(s: State): CheckItem[] {
 
 /**
  * How many permissions a tool that is on still waits for (#13): Accessibility for Hold Symbols (unless TitanKeys does holds)
- * or Keys for actions, and Shizuku for any Shizuku tool. Do Not Disturb and system settings are asked for when used.
+ * or holding keys for actions, and Shizuku for any Shizuku tool. Do Not Disturb and system settings are asked for when used.
  */
 export function permissionsToDo(s: State): number {
   const holds = s.hold.on && !s.titanKeys.selected;

@@ -40,7 +40,7 @@ import java.util.Calendar
  * light sensor (NightKeys' LightPolicy), the clock, the dark theme, the screen, the link with TitanKeys and the phone's input
  * flag, and sets the firmware's own key light settings (VendorKeys) so its key presses keep the right level, with one direct
  * write at each change. The light goes to 0 when it's not dark, the screen goes off, the switch goes off, this service stops,
- * and after a crash ([LightJournal]). "Phone's own" hands the light back to the phone.
+ * and after a crash ([LightJournal]). Turning the switch off hands the light back to the phone.
  *
  * Everything runs on one worker thread; the screen going off jumps to the front of its queue.
  */
@@ -65,7 +65,6 @@ class LightService : Service(), SensorEventListener {
     /** The phone's input flag (Text field open, other keyboards), and when it last closed. */
     private var fieldOpen = false
     private var fieldClosedAt = 0L
-    private var handedBack = false
     private var lastNotification = ""
     private var stopListening: List<() -> Unit> = emptyList()
     /** For the decision log: the last decision written, the last link message seen, and a trigger waiting to be judged. */
@@ -253,7 +252,6 @@ class LightService : Service(), SensorEventListener {
 
     /** Turns the keys off, or back to the rules, from a key or shortcut. Says what it did. */
     fun toggleByKey(): String {
-        if (Prefs.preset(this) == LightRule.Preset.PhonesOwn) return "The phone's own key light is in charge. Pick another in TitanTools first."
         keyOff = !keyOff
         LightLog.write(if (keyOff) "key off" else "key on", "from a key action")
         worker.post(evaluate)
@@ -320,7 +318,6 @@ class LightService : Service(), SensorEventListener {
             !Shizuku.allowed() -> status = "Paused: allow TitanTools in Shizuku"
             Installed.blocked(this, OldApps.Tool.Light) -> status = "Paused: NightKeys is still running"
             unsupported -> status = "Paused: the phone wouldn't take the light"
-            Prefs.preset(this) == LightRule.Preset.PhonesOwn -> status = "The phone's own key light"
             !screenOn -> status = "Off: screen is off"
             keyOff -> status = "Off: turned off with a key"
             // Until the first reading, nothing changes: a restarted service doesn't blink a lit keyboard.
@@ -348,18 +345,9 @@ class LightService : Service(), SensorEventListener {
             }
         }
 
-        if (Prefs.preset(this) == LightRule.Preset.PhonesOwn && ready) {
-            // Hand the light back, as with the switch off.
-            if (!handedBack) {
-                if (lit) try { Shell.light(0) } catch (ignored: Exception) {}
-                lit = false
-                LightRecovery.release(this)
-                LightJournal.markOff(this)
-                handedBack = true
-                applied = null
-            }
-        } else if (ready && !status.startsWith("Paused") && (!waiting || keyOff)) {
-            handedBack = false
+        // "Phone's own" is gone (owner, 2026-12-03): the home toggle off hands the light back, and a stored "phone" reads as the
+        // default preset.
+        if (ready && !status.startsWith("Paused") && (!waiting || keyOff)) {
             val timeout = if (source == LightRule.Source.FirmwareKeys) LightRule.firmwareTimeout(stayMillis).toString() else VendorKeys.OWNED_TIMEOUT
             apply(wantLit, wantLevel, timeout)
         }
@@ -375,7 +363,7 @@ class LightService : Service(), SensorEventListener {
             }
         }
         // While Night mode makes it Typing, the card says so.
-        if (nightTyping && !keyOff && !status.startsWith("Paused") && Prefs.preset(this) != LightRule.Preset.PhonesOwn) status = "Night mode: lit only while typing"
+        if (nightTyping && !keyOff && !status.startsWith("Paused")) status = "Night mode: lit only while typing"
         logDecision(status, source, dark, wantLit, wantLevel, ready, link, now, nightTyping, activity)
         Status.light(status, source == LightRule.Source.LinkTyping || source == LightRule.Source.LinkField)
         updateNotification(Status.lightText)

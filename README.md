@@ -2,14 +2,14 @@
 
 Small tools for the Unihertz Titan 2 Elite, in one app. Turn on the ones you want.
 
-- **Keyboard light**: lights the keys when it's dark, or only while you type. With TitanKeys as your keyboard, it knows when you're typing or swiping.
+- **Control keyboard backlight**: lights the keys when it's dark, or only while you type. With TitanKeys as your keyboard, it knows when you're typing or swiping.
 - **Hold Symbols**: hold a letter to type the symbol printed on it. It steps aside while TitanKeys is your keyboard, which does holds itself.
-- **Keys for actions**: hold a key (a letter, Space, Enter, Backspace, Shift, Alt, Sym, fn, Back or the square button) while you're not typing, to open an app or run an action: TitanTools' tools, the keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, media and volume, or a panel for Wi-Fi, Bluetooth and the rest. With Shizuku, a quick press still types as usual. Without Shizuku, a held key's first press still goes through before its action runs.
 - **Actions**: Switch layout (phone layout at 300 DPI or tablet layout, also from a long press of the side button), Rotate, Flashlight, Night mode, Play/Pause, Kill app and widget buttons. Each action's page says how to start it: a key to hold, its little TT app for apps that open apps (the phone's Shortcut keys, Key Mapper and the like), or a home screen shortcut. Each little app shows up once you turn its action on.
+- **Hold a key**, on the Actions screen: hold a key (a letter, Space, Enter, Backspace, Shift, Alt, Sym, fn, Back or the square button) while you're not typing, to open an app or run an action: TitanTools' actions, the keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, media and volume, or a panel for Wi-Fi, Bluetooth and the rest. Each action shows the key that starts it. With Shizuku, a quick press still types as usual. Without Shizuku, a held key's first press still goes through before its action runs.
 
 It takes the place of NightKeys, Scale Toggle and Titan Hold Symbols. If you have those, TitanTools offers to remove them.
 
-Keyboard light, Hold Symbols, Switch layout, Rotate, Night mode and Kill app work through [Shizuku](https://shizuku.rikka.app/), and the app's Permissions screen walks you through it in three steps. Flashlight, Play/Pause, widget buttons and Keys for actions work without it. Hold Symbols and Keys for actions also need TitanTools turned on in Accessibility, to see the keys.
+Control keyboard backlight, Hold Symbols, Switch layout, Rotate, Night mode and Kill app work through [Shizuku](https://shizuku.rikka.app/), and the app's Permissions screen walks you through it in three steps. Flashlight, Play/Pause, widget buttons and holding keys work without it. Hold Symbols and holding keys also need TitanTools turned on in Accessibility, to see the keys.
 
 ## Download
 

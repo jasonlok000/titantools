@@ -7,7 +7,7 @@ const notes: Record<number, string[]> = {
     "Keys for actions: hold Space, Enter, Backspace, Shift, Alt, Sym, fn or the square button too.",
     "New actions: keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, next and previous track, volume, and panels for Wi-Fi, Bluetooth and more.",
     "Holds stay TitanKeys' while its window is open, so exact typing in terminals works as it should.",
-    "Keyboard light: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
+    "Control keyboard backlight: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
     "Adding a widget button opens its page. Each action's little TT app shows up once you turn that action on.",
     "A simpler layout: Keyboard, Actions and Permissions. Each action's page shows every way to start it, and Permissions says which tools need what, so you can skip what you don't use.",
     "The TitanKeys card shows which features work together with TitanKeys on this phone.",
@@ -15,7 +15,7 @@ const notes: Record<number, string[]> = {
   42: [
     "Clearer words all through TitanTools.",
     "Keys for actions also leave number, phone and date boxes alone.",
-    "Keyboard light: a room right at your dark setting now counts as dark.",
+    "Control keyboard backlight: a room right at your dark setting now counts as dark.",
   ],
   41: [
     "Hold a letter for an action, on the home screen or in apps. With Shizuku, the letter doesn't type.",
@@ -24,13 +24,13 @@ const notes: Record<number, string[]> = {
   ],
   29: [
     "Keys for actions: hold a letter to open an app or run an action.",
-    "Keyboard light: two new choices, In the dark while a text box is open, and While typing (or swiping). Typing now means pressing or swiping, not just a text box opening.",
+    "Control keyboard backlight: two new choices, In the dark while a text box is open, and While typing (or swiping). Typing now means pressing or swiping, not just a text box opening.",
     "A new version now also shows up when you open TitanTools.",
   ],
   23: [
     "Update notices: TitanTools now checks for new versions and tells you, with a link to the release page.",
-    "Keyboard light: brightness and dark room are in percent now. Tap one to slide it, and brightness lights the keys as you go.",
-    "Keyboard light: shows how bright your room is right now, and every choice says when the keys light.",
+    "Control keyboard backlight: brightness and dark room are in percent now. Tap one to slide it, and brightness lights the keys as you go.",
+    "Control keyboard backlight: shows how bright your room is right now, and every choice says when the keys light.",
   ],
 };
 

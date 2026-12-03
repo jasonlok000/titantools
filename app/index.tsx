@@ -1,14 +1,20 @@
 import { useEffect } from "react";
 import { Field, Screen, Section, Toggle, useSnapshot } from "ink";
-import { open, openUpdate, permissionsToDo, presetName, ready, seenWhatsNew, set, shortcutsOn, shizukuStopped, state, titanKeysChecklist, uninstall } from "../lib/titantools";
+import { open, openUpdate, permissionsToDo, presetName, ready, seenWhatsNew, set, shortcutsOn, shizukuStopped, state, titanKeysChecklist, uninstall, type State } from "../lib/titantools";
 import { Needs } from "../lib/actions";
 import { whatsNew } from "../lib/whatsnew";
 import { Note } from "../lib/note";
 
+/** "3 keys set": how many keys hold an action, for the Actions row. */
+const keysSet = (s: State) => {
+  const n = s.remap.keys.filter(k => k.hold).length;
+  return `${n} ${n === 1 ? "key" : "keys"} set`;
+};
+
 /**
- * Home (#13): Keyboard (Keyboard light, Hold Symbols, Keys for actions), Actions, Permissions, the TitanKeys checklist (#14),
- * and About (updates, old apps). A tool that is on but blocked says "Needs Shizuku" or "Needs Accessibility" and links to
- * Permissions.
+ * Home (#13): Keyboard (Control keyboard backlight, Hold Symbols), Actions (holding keys merged in, owner 2026-12-03),
+ * Permissions, the TitanKeys checklist (#14), and About (updates, old apps). A tool that is on but blocked says "Needs
+ * Shizuku" or "Needs Accessibility" and links to Permissions; its options show only while it's on.
  */
 export default function Home() {
   const result = useSnapshot(state);
@@ -34,20 +40,20 @@ export default function Home() {
     </Section>}
 
     <Section title="Keyboard">
-      <Toggle label="Keyboard light" subtitle={s.light.status} value={s.light.on} onChange={on => void set("light_on", on)} />
+      <Toggle label="Control keyboard backlight" subtitle={s.light.status} value={s.light.on} onChange={on => void set("light_on", on)} />
       {s.light.on && !ready(s) && !stopped && <Needs what="Shizuku" />}
-      <Field label="When the keys light" href="/light">{presetName(s.light.preset)}</Field>
+      {/* A tool's options show only while it's on (owner, 2026-12-03): hidden, not greyed out. */}
+      {s.light.on && <Field label="When the keys light" href="/light">{presetName(s.light.preset)}</Field>}
       <Toggle label="Hold Symbols" subtitle={s.hold.status} value={s.hold.on} onChange={on => void set("hold_on", on)} />
       {s.hold.on && !s.titanKeys.selected && !s.hold.accessibility && <Needs what="Accessibility" />}
       {s.hold.on && !s.titanKeys.selected && s.hold.accessibility && !ready(s) && !stopped && <Needs what="Shizuku" />}
-      <Field label="Hold Symbols options" href="/hold">{""}</Field>
-      <Field label="Keys for actions" href="/remap">{s.remap.on ? `${s.remap.keys.filter(k => k.hold).length} keys set` : "Off"}</Field>
-      {s.remap.on && !s.remap.service && <Needs what="Accessibility" />}
+      {s.hold.on && <Field label="Hold Symbols options" href="/hold">{""}</Field>}
     </Section>
 
     <Section title="Actions">
-      <Field label="Switch layout, Rotate, Flashlight, Night mode, widget buttons and more" href="/actions">
-        {shortcuts ? `${shortcuts} on` : "None on"}</Field>
+      <Field label={`Switch layout, Rotate, Flashlight, Night mode, widget buttons and more${shortcuts ? ` (${shortcuts} on)` : ""}`}
+        href="/actions">{s.remap.on ? keysSet(s) : "Off"}</Field>
+      {s.remap.on && !s.remap.service && <Needs what="Accessibility" />}
     </Section>
 
     <Section title="Permissions">

@@ -41,7 +41,7 @@ export function Needs({ what }: { what: "Shizuku" | "Accessibility" }) {
 }
 
 /**
- * "Start it with" (#13): the key to hold for it, picked right here (Keys for actions), its little TT app for apps that open
+ * "Start it with" (#13): the key to hold for it, picked right here (Actions' Hold a key), its little TT app for apps that open
  * apps, and an Android shortcut on the home screen.
  */
 export function StartWith({ s, hold, helper, shortcut, on }: {
@@ -71,7 +71,7 @@ export function StartWith({ s, hold, helper, shortcut, on }: {
         : <>
           <SettingsChoices value={String(current)} options={options} onChange={value => void pick(value)} />
           <Note>Hold this key while you're not typing. A key that did something else does this instead.</Note>
-          {!s.remap.on && <Field label="Keys for actions is off" href="/remap">Turn on</Field>}
+          {!s.remap.on && <Field label="Holding keys is off" href="/actions">Turn on</Field>}
           {s.remap.on && !s.remap.service && <Needs what="Accessibility" />}
         </>}
     </Section>

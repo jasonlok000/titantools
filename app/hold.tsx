@@ -3,7 +3,7 @@ import { ready, set, state } from "../lib/titantools";
 import { Needs } from "../lib/actions";
 import { Note } from "../lib/note";
 
-/** Hold times in seconds, like Keys for actions' (#13). */
+/** Hold times in seconds, like Actions' hold time (#13). */
 const times = [300, 400, 500, 700].map(t => ({ value: String(t), label: `${t / 1000} seconds` }));
 
 export default function Hold() {

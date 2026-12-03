@@ -107,8 +107,9 @@ private fun lightRule() {
     // Presets.
     check("night typing: dark room and typing", LightRule.presetLists(LightRule.Preset.NightTyping) == Pair(room, LightRule.Activity.Typing))
     check("always in the dark: dark room and screen on", LightRule.presetLists(LightRule.Preset.AlwaysInTheDark) == Pair(room, LightRule.Activity.Screen))
-    check("phone's own and custom set nothing",
-        LightRule.presetLists(LightRule.Preset.PhonesOwn) == null && LightRule.presetLists(LightRule.Preset.Custom) == null)
+    check("custom sets nothing", LightRule.presetLists(LightRule.Preset.Custom) == null)
+    // "Phone's own" is gone (2026-12-03): a stored "phone" reads as the default preset.
+    check("a stored phone preset reads as the default", LightRule.Preset.of("phone") == LightRule.Preset.AlwaysInTheDark)
     check("default preset", LightRule.Preset.of(null) == LightRule.Preset.AlwaysInTheDark && LightRule.Activity.of("x") == LightRule.Activity.Screen)
 }
 

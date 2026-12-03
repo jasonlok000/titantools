@@ -136,9 +136,12 @@ object LightRule {
         return times.filter { it > now }.minOrNull() ?: -1
     }
 
-    /** The light screen's presets. "Phone's own" hands the light back; "Custom" keeps the lists as they are. */
+    /**
+     * The light screen's presets. "Custom" keeps the lists as they are. "Phone's own" is gone (owner, 2026-12-03): the home
+     * toggle off is the phone's own settings, and a stored "phone" reads as the default, In the dark.
+     */
     enum class Preset(val id: String) {
-        NightTyping("night_typing"), DarkField("dark_field"), Typing("typing"), AlwaysInTheDark("always_dark"), PhonesOwn("phone"), Custom("custom");
+        NightTyping("night_typing"), DarkField("dark_field"), Typing("typing"), AlwaysInTheDark("always_dark"), Custom("custom");
 
         companion object {
             fun of(id: String?): Preset = entries.firstOrNull { it.id == id } ?: AlwaysInTheDark
@@ -151,6 +154,6 @@ object LightRule {
         Preset.AlwaysInTheDark -> Darkness(darkRoom = true, nightHours = false, darkTheme = false, anyTime = false) to Activity.Screen
         Preset.DarkField -> Darkness(darkRoom = true, nightHours = false, darkTheme = false, anyTime = false) to Activity.Field
         Preset.Typing -> Darkness(darkRoom = false, nightHours = false, darkTheme = false, anyTime = true) to Activity.Typing
-        Preset.PhonesOwn, Preset.Custom -> null
+        Preset.Custom -> null
     }
 }

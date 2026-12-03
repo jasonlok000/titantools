@@ -19,14 +19,14 @@ export default function Permissions() {
   return <Screen title="Permissions" subtitle="Not every tool needs every permission. Allow only what your tools use.">
     <Section title="Accessibility">
       <Field label="Turn on TitanTools in Accessibility" onPress={() => void open("accessibility")}>{s.hold.accessibility ? "On" : "Off"}</Field>
-      <Note>For Hold Symbols and Keys for actions: it lets TitanTools see the keys you press. It sees key presses only, never what's on the screen, and keeps nothing.</Note>
+      <Note>For Hold Symbols and holding keys for actions: it lets TitanTools see the keys you press. It sees key presses only, never what's on the screen, and keeps nothing.</Note>
       {!s.hold.accessibility && <>
         <Note>Find TitanTools: Hold Symbols in the list and turn it on. Android says it's restricted? Open App info, tap ⋮, pick Allow restricted settings, then try again.</Note>
         <Field label="Open App info" onPress={() => void open("appInfo")}>{""}</Field>
       </>}
     </Section>
     <Section title="Shizuku">
-      <Note>For Keyboard light, Hold Symbols, Switch layout, Rotate, Night mode and Kill app: Shizuku is a free app that lets TitanTools change things Android keeps for itself. With it, Keys for actions also keeps a quick press as a quick press. Flashlight, Play/Pause, widget buttons and Keys for actions work without it.</Note>
+      <Note>For Control keyboard backlight, Hold Symbols, Switch layout, Rotate, Night mode and Kill app: Shizuku is a free app that lets TitanTools change things Android keeps for itself. With it, holding keys for actions also keeps a quick press as a quick press. Flashlight, Play/Pause, widget buttons and Keys for actions work without it.</Note>
       <Field label="1. Install Shizuku" onPress={() => void open("shizukuStore")}>{status(installed)}</Field>
       <Field label="2. Start Shizuku" onPress={() => void open("shizukuApp")}>{status(running)}</Field>
       {installed && !running && <>

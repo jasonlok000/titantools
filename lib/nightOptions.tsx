@@ -15,9 +15,9 @@ export function NightOptions({ s }: { s: State }) {
       <Field label="Extra dim strength" onPress={() => void openSlider("dim")}>{`${night.dimLevel}%`}</Field>
       <Note>How much Extra dim darkens the screen. Tap to slide it; while Night mode is on, it changes as you go.</Note>
     </Section>}
-    {light.on && light.preset !== "phone" && <Section title="Keyboard light">
+    {light.on && <Section title="Keyboard backlight">
       <Toggle label="Only while typing" value={light.nightTyping} onChange={on => void set("light_night_typing", on)} />
-      <Note>While Night mode is on, the keys light only as you type, whatever Keyboard light says.</Note>
+      <Note>While Night mode is on, the keys light only as you type, whatever When the keys light says.</Note>
     </Section>}
   </>;
 }
