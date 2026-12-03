@@ -459,6 +459,12 @@ class LightService : Service(), SensorEventListener {
     }
 
     private fun shutDown() {
+        // The switch came back on after the off command was posted: stay, rather than stop a service that sync() just restarted.
+        if (Prefs.on(this, Prefs.LIGHT_ON)) {
+            LightLog.write("service stays", "switched back on")
+            evaluate()
+            return
+        }
         LightLog.write("service off", "switch off")
         unregisterSensor()
         worker.removeCallbacksAndMessages(null)

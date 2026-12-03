@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Field, Row, Screen, Section, Toggle, useSnapshot } from "ink";
-import { open, openUpdate, permissionsToDo, presetName, ready, seenWhatsNew, set, shizukuStopped, state, uninstall } from "../lib/titantools";
+import { open, openUpdate, permissionsToDo, presetName, ready, refreshState, seenWhatsNew, set, shizukuStopped, state, uninstall, type State } from "../lib/titantools";
 import { Needs } from "../lib/actions";
 import { whatsNew } from "../lib/whatsnew";
 import { Note } from "../lib/note";
@@ -10,9 +10,19 @@ import { Note } from "../lib/note";
  * one row for TitanKeys at the bottom (owner's mockup C, 2026-12-03). A tool that is on but blocked says "Needs
  * Shizuku" or "Needs Accessibility" and links to Permissions; its options show only while it's on.
  */
+/** How many shortcuts Hold a key has, for its row. */
+const shortcutCount = (s: State) => {
+  const count = s.remap.keys.filter(k => k.hold).length;
+  return count === 0 ? "None yet" : count === 1 ? "1 shortcut" : `${count} shortcuts`;
+};
+
+/** Hold a key's line under its switch: off, waiting for Accessibility, or on. */
+const holdAKeyStatus = (s: State) =>
+  !s.remap.on ? "Off" : !s.remap.service ? "Paused: turn it on in Accessibility" : "On: hold a key to run its shortcut";
+
 export default function Home() {
   const result = useSnapshot(state);
-  useEffect(() => void state.refresh(), []);
+  useEffect(() => void refreshState(), []);
   if (result.status !== "ready") return <Screen title="TitanTools" />;
   const s = result.data;
   const stopped = shizukuStopped(s);
@@ -41,8 +51,10 @@ export default function Home() {
       {s.hold.on && !s.titanKeys.selected && !s.hold.accessibility && <Needs what="Accessibility" />}
       {s.hold.on && !s.titanKeys.selected && s.hold.accessibility && !ready(s) && !stopped && <Needs what="Shizuku" />}
       {s.hold.on && <Field label="Hold Symbols options" href="/hold">{""}</Field>}
-      <Field label="Hold a key" href="/keys">{""}</Field>
+      {/* Hold a key's switch, like Control keyboard backlight's (owner, 2026-12-03); its shortcuts, and their Settings, open below it. */}
+      <Toggle label="Hold a key" subtitle={holdAKeyStatus(s)} value={s.remap.on} onChange={on => void set("remap_on", on)} />
       {s.remap.on && !s.remap.service && <Needs what="Accessibility" />}
+      {s.remap.on && <Field label="Your shortcuts" href="/keys">{shortcutCount(s)}</Field>}
     </Section>
 
     <Section title="Permissions">

@@ -154,6 +154,24 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
 
     private fun changed() = activity.emit(JSONObject().put("type", "titantools-state").toString())
 
+    /** Rechecks of the light's "Starting…" so far, and whether one waits. */
+    @Volatile private var startingRechecks = 0
+    @Volatile private var startingRecheck = false
+
+    /**
+     * A backstop for Home staying on "Starting…": while the light's service is still starting, the screens read the state again
+     * a second later, up to [STARTING_RECHECKS] times in a row, in case the service's own change came while a read was running.
+     */
+    private fun recheckStarting() {
+        if (startingRecheck || startingRechecks >= STARTING_RECHECKS) return
+        startingRecheck = true
+        startingRechecks++
+        main.postDelayed({
+            startingRecheck = false
+            changed()
+        }, 1_000)
+    }
+
     override fun execute(requestId: Long, operation: String, payload: String, complete: NativeResultHandler) {
         val data = try { JSONObject(payload) } catch (error: Exception) { JSONObject() }
         when (operation) {
@@ -165,7 +183,7 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                     complete(NativeResult.Failure(NativeErrorKind.UNEXPECTED, error.message ?: "Couldn't load your settings", true))
                 }
             }
-            // Step 2 of Hold a key: take the next key press, or renew the capture while the page stays open (KeyCapture). "on",
+            // Step 2 of Hold a key: take key presses, or renew the capture while the page stays open (KeyCapture). "on",
             // "off" when the Accessibility service isn't running, or "waiting" while TitanTools isn't in front.
             "captureStart" -> {
                 val result = when {
@@ -387,6 +405,7 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             LightService.instance == null -> shizukuPause ?: "Starting…"
             else -> Status.lightText
         }
+        if (lightStatus == "Starting…") recheckStarting() else startingRechecks = 0
 
         val scaleOn = prefs.getBoolean(Prefs.SCALE_ON, false)
 
@@ -477,5 +496,6 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
 
     companion object {
         private const val SHORTCUT_KEYS = "com.agui.shortcutsettings"
+        private const val STARTING_RECHECKS = 10
     }
 }

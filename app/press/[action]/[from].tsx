@@ -1,32 +1,34 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, Field, Icon, Screen, Section, Stack, Text, navigate, useRouteParams, useSnapshot } from "ink";
-import { keyboard } from "ink/icons";
+import { useEffect, useRef, useState } from "react";
+import { Field, Image, Screen, Section, Stack, Text, navigate, useRouteParams, useSnapshot } from "ink";
+import listen from "../../../assets/listen.png";
 import { captureStart, captureStop, installHelper, onKeyPressed, open, state, type Capture, type Pressed, type State } from "../../../lib/titantools";
 import { Needs, already, helperFor, saveShortcut, thing, toolOn } from "../../../lib/actions";
-import { Note } from "../../../lib/note";
+import { keyCap } from "../../../lib/keycaps";
+import { NOTE_SIZE, Note } from "../../../lib/note";
+import { Confirm } from "../../../lib/primary";
+import { step2Text as words } from "../../../lib/step2-text";
 
-/** What step 2 says back: a key already used, a key that can't hold anything, or the side button. */
-type Card =
-  | { kind: "used"; code: number; cap: string; now: string }
+/** What the last press said: a key to confirm, a key Android keeps for itself, or the side button. */
+type Picked =
+  | { kind: "key"; code: number; cap: string }
   | { kind: "other"; name: string }
   | { kind: "side" };
 
-/** A card that says what happened, with its buttons. */
-function Answer({ heading, children }: { heading: string; children?: ReactNode }) {
-  return <Stack gap={24}>
-    <Text tone="accent">{heading}</Text>
-    {children}
-  </Stack>;
-}
-
 /** The capture runs out 30 seconds after it was last renewed (KeyCapture): the page renews it while it's open and in front. */
 const RENEW_MILLIS = 5_000;
+/** The listening picture's size (assets/listen.png), and where the pressed key's cap sits on it: its bottom right, on the ring. */
+const PICTURE = 240;
+const CAP = { x: 0.6, y: 0.6, width: 0.4, height: 0.4 };
+/** Key caps per line in the list, and their size. */
+const PER_LINE = 6;
+const LIST_CAP = 90;
 
 /**
- * Hold a key, step 2 of 2: press the key you want. While this page is in front, TitanTools' Accessibility service takes the
- * next key press (Back and Square too) and says which it was. It stops on the press, when the page closes or is covered, when
- * TitanTools isn't in front, and by itself 30 seconds after the page last renewed it. [from] is the key a "Change key" moves
- * from, or 0 for a new shortcut.
+ * Hold a key, step 2 of 2 (owner's mockup D), one screen. While it's open and in front, TitanTools' Accessibility service takes
+ * every key press (Back and Square too) and says which it was: the key shows on the picture and waits for Confirm, and another
+ * press replaces it. Nothing is saved until Confirm. The capture ends when the page closes or is covered, when TitanTools isn't
+ * in front, and by itself 30 seconds after the page last renewed it. "Or pick from a list" opens the keys in place, and "Trigger
+ * it with other apps" adds the action's little TT app in place. [from] is the key a "Change key" moves from, or 0 for a new one.
  */
 export default function PressKey() {
   const { action, from: fromParam } = useRouteParams("/press/[action]/[from]");
@@ -36,94 +38,93 @@ export default function PressKey() {
   const latest = useRef<State | undefined>(s);
   latest.current = s;
   const [capture, setCapture] = useState<Capture | null>(null);
-  const [card, setCard] = useState<Card | null>(null);
-  const [helperWanted, setHelperWanted] = useState(false);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const renewNow = useRef<(() => void) | null>(null);
 
-  const save = async (code: number) => {
-    const now = latest.current;
-    if (!now) return;
-    await saveShortcut(now, code, action, from);
-    navigate("/keys");
-  };
-
-  const pressed = (key: Pressed) => {
-    const now = latest.current;
-    if (!now) return;
-    if (key.kind === "side") return setCard({ kind: "side" });
-    if (key.kind === "other") return setCard({ kind: "other", name: key.name });
-    const hold = now.remap.keys.find(k => k.code === key.code)?.hold;
-    if (hold && hold.id !== action && key.code !== from) {
-      return setCard({ kind: "used", code: key.code, cap: key.name, now: already(thing(now, hold.id)) });
-    }
-    void save(key.code);
-  };
-
-  // Take the next key while no card shows. React hides a covered page's effects, so this also stops while another page is on top.
+  // Listen the whole time the page is open and in front: a press is shown, not saved, and the capture keeps running for the
+  // next one. React hides a covered page's effects, so this also stops while another page is on top.
   useEffect(() => {
-    if (card) return;
     let done = false;
-    const stopListening = onKeyPressed(key => { if (!done) pressed(key); });
+    const stopListening = onKeyPressed((key: Pressed) => {
+      if (done) return;
+      if (key.kind === "side") setPicked({ kind: "side" });
+      else if (key.kind === "other") setPicked({ kind: "other", name: key.name });
+      else setPicked({ kind: "key", code: key.code, cap: key.name });
+    });
     const renew = () => void captureStart().then(c => { if (!done) setCapture(c); }).catch(() => undefined);
     renew();
+    renewNow.current = renew;
     const timer = setInterval(renew, RENEW_MILLIS);
     return () => {
       done = true;
+      renewNow.current = null;
       clearInterval(timer);
       stopListening();
       void captureStop();
     };
-  }, [card]);
+  }, []);
+  // Back from Android's install prompt or Shortcut keys, TitanTools reads its state again: listen again at once, not up to
+  // five seconds later, so the first key pressed isn't missed (or Back taken as leaving).
+  useEffect(() => renewNow.current?.(), [s]);
 
-  // "Add it, then open Shortcut keys": once its little app is installed, open Shortcut keys.
-  const helper = s ? helperFor(s, action) : undefined;
-  useEffect(() => {
-    if (!helperWanted || !helper?.installed) return;
-    setHelperWanted(false);
-    void open("shortcutKeys");
-  }, [helperWanted, helper?.installed]);
-
-  if (!s) return <Screen title="Now press the key you want" />;
+  if (!s) return <Screen title={words.title} />;
   const t = thing(s, action);
-  const another = () => setCard(null);
-  const listHref = { path: "/keylist/[action]/[from]", params: { action, from: fromParam } } as const;
+  const helper = helperFor(s, action);
+  const key = picked?.kind === "key" ? picked : undefined;
+  const holder = key && key.code !== from ? s.remap.keys.find(k => k.code === key.code)?.hold : undefined;
+  const taken = holder && holder.id !== action ? already(thing(s, holder.id)) : undefined;
+  const cap = key ? keyCap(key.code) : undefined;
 
-  return <Screen title="Now press the key you want" subtitle="Just press it once now. You'll hold it later.">
-    <Note>Step 2 of 2</Note>
-    {card?.kind === "used" && <Answer heading={`${card.cap} already ${card.now}`}>
-      <Note>{`Use ${card.cap} for ${t.name} instead?`}</Note>
-      <Button onPress={() => void save(card.code)}>{`Use ${card.cap}`}</Button>
-      <Button onPress={another}>Press another key</Button>
-    </Answer>}
-    {card?.kind === "other" && <Answer heading={`${card.name} can't do this`}>
-      <Note>Android keeps volume, Home and power for itself. Try a letter, Space or Back.</Note>
-      <Button onPress={another}>Press another key</Button>
-    </Answer>}
-    {card?.kind === "side" && <Answer heading="The side button">
-      {helper
-        ? <Note>{`Your phone sets the side button itself, in Settings › Shortcut keys. TitanTools adds a little "${helper.label}" app you can pick there.`}</Note>
-        : action.startsWith("app:")
-          ? <Note>{`Your phone sets the side button itself, in Settings › Shortcut keys. Pick the app there.`}</Note>
-          : <Note>Your phone sets the side button itself, in Settings › Shortcut keys. TitanTools can't put this one there, so pick another key for it.</Note>}
-      {helper && <Button onPress={() => void toolOn(s, action).then(() => {
-        if (helper.installed) return open("shortcutKeys");
-        setHelperWanted(true);
-        return installHelper(helper.packageName);
-      })}>Add it, then open Shortcut keys</Button>}
-      {!helper && action.startsWith("app:") && <Button onPress={() => void open("shortcutKeys")}>Open Shortcut keys</Button>}
-      <Button onPress={another}>Press another key</Button>
-    </Answer>}
-    {!card && <Stack align="center" gap={20}>
-      <Icon name={keyboard} size={110} tone="muted" />
-      {capture === "off" && <Text align="center">Turn on TitanTools in Accessibility first, so it can catch the key, or pick it from a list.</Text>}
+  const confirm = async () => {
+    const now = latest.current;
+    if (!now || !key || saving) return;
+    setSaving(true);
+    try {
+      await saveShortcut(now, key.code, action, from);
+      navigate("/keys");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const lines: (typeof s.remap.keys)[] = [];
+  for (let i = 0; i < s.remap.keys.length; i += PER_LINE) lines.push(s.remap.keys.slice(i, i + PER_LINE));
+
+  return <Screen title={words.title} subtitle={words.subtitle(t.name)}>
+    <Stack align="center" gap={16}>
+      <Image src={listen} width={PICTURE} height={PICTURE} overlay={cap ? { src: cap, ...CAP } : undefined} />
+      {capture === "off"
+        ? <Text align="center" tone="muted">{words.accessibilityOff}</Text>
+        : <Text align="center" tone="accent" size={NOTE_SIZE}>{key ? words.pressAnother : words.listening}</Text>}
+      {key && <Text align="center">{words.result(key.cap, t.name)}</Text>}
+      {taken && key && <Text align="center" size={NOTE_SIZE}>{words.taken(key.cap, taken, t.name)}</Text>}
+      {picked?.kind === "other" && <Text align="center" tone="muted" size={NOTE_SIZE}>{words.cantUse(picked.name)}</Text>}
+      {picked?.kind === "side" &&
+        <Text align="center" tone="muted" size={NOTE_SIZE}>{helper ? words.sideButton : words.sideButtonNoHelper}</Text>}
+    </Stack>
+    {capture === "off" && <Needs what="Accessibility" />}
+    <Text align="center" tone="accent" onPress={() => setListOpen(!listOpen)}>{listOpen ? words.hideList : words.showList}</Text>
+    {listOpen && <Stack gap={12}>
+      {lines.map(line => <Stack key={line[0].code} axis="horizontal" gap={12}>
+        {line.map(k => {
+          const image = keyCap(k.code);
+          return image && <Stack key={k.code} onPress={() => setPicked({ kind: "key", code: k.code, cap: k.cap })} haptic
+            accessibilityLabel={k.name} accessibilitySelected={key?.code === k.code}>
+            <Image src={image} width={LIST_CAP} height={LIST_CAP} />
+          </Stack>;
+        })}
+      </Stack>)}
     </Stack>}
-    {!card && capture === "off" && <Needs what="Accessibility" />}
-    <Section title="Keys you can use">
-      <Note>Any letter, Space, Enter, Backspace, Shift, Alt, Sym, fn, Back and Square.</Note>
-    </Section>
-    <Section title="Not these">
-      <Note>Home, volume, power, and the side button. Numbers and symbols are the letter keys, so pick the letter.</Note>
-    </Section>
-    <Field label="The side button" onPress={() => setCard({ kind: "side" })}>{""}</Field>
-    <Button href={listHref}>Pick it from a list instead</Button>
+    <Confirm disabled={!key || saving} onPress={() => void confirm()}>{words.confirm}</Confirm>
+    {helper && <Section title={words.otherApps}>
+      <Field label={helper.label} onPress={helper.installed ? undefined
+        : () => void toolOn(s, action).then(() => installHelper(helper.packageName))}>{helper.installed ? words.added : words.addIt}</Field>
+      <Note>{helper.installed ? words.afterAdding(helper.label) : words.beforeAdding(helper.label)}</Note>
+      {helper.installed && <Field label={words.setSideButton}
+        onPress={() => void toolOn(s, action).then(() => open("shortcutKeys"))}>{""}</Field>}
+    </Section>}
+    <Note>{words.keys}</Note>
   </Screen>;
 }

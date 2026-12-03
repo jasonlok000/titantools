@@ -1,5 +1,6 @@
 import { resource, setRouteParents } from "ink";
 import { callNative, onNativeMessage } from "ink/native";
+import { refreshLoop } from "./refresh";
 
 export type LightActivity = "screen" | "field" | "typing";
 export type LightPreset = "night_typing" | "dark_field" | "typing" | "always_dark" | "custom";
@@ -74,12 +75,18 @@ export const state = resource({
 // Hold a key's list sits right under Home: saving a key from step 2 goes back to it, with the steps closed behind it.
 setRouteParents(path => path === "/keys" ? "/" : undefined);
 
+/** Reads the state again, and once more after a load that was already running, so no change is lost (lib/refresh.ts). */
+export const refreshState = refreshLoop(() => state.refresh(), () => {
+  const now = state.getSnapshot();
+  return now.status === "loading" || (now.status === "ready" && now.refreshing);
+});
+
 // Shizuku coming or going, a tool's status changing, the window coming back: read it all again.
-onNativeMessage("titantools-state", () => void state.refresh());
+onNativeMessage("titantools-state", () => void refreshState());
 
 export async function set(key: Setting, value: boolean | number | string) {
   await native("set", { key, value });
-  await state.refresh();
+  await refreshState();
 }
 
 export const open = (target: Page) => native("open", { target });
@@ -154,7 +161,7 @@ export type WidgetButton = { id: string; name: string; app: string; button: stri
 
 async function then<T>(work: Promise<T>) {
   await work;
-  await state.refresh();
+  await refreshState();
 }
 /** A helper app: [tool] is the Shortcuts tool it runs, and [slot] the widget slot for "widget". */
 export type Helper = {

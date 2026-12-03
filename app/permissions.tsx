@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Field, Screen, Section, useSnapshot } from "ink";
-import { open, requestShizuku, state } from "../lib/titantools";
+import { open, refreshState, requestShizuku, state } from "../lib/titantools";
 import { Note } from "../lib/note";
 
 const status = (done: boolean) => done ? "Done" : "To do";
@@ -12,7 +12,7 @@ const allowed = (yes: boolean) => yes ? "Allowed" : "Not yet";
  */
 export default function Permissions() {
   const result = useSnapshot(state);
-  useEffect(() => void state.refresh(), []);
+  useEffect(() => void refreshState(), []);
   if (result.status !== "ready") return <Screen title="Permissions" />;
   const s = result.data;
   const { installed, running, allowed: shizukuAllowed } = s.shizuku;

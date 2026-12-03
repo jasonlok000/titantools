@@ -29,7 +29,7 @@ export type Thing = { id: string; name: string; does: string; already?: string; 
 /** "B already ...": what a key does now, as the rest of a sentence. */
 export const already = (t: Thing) => t.already ?? t.does.charAt(0).toLowerCase() + t.does.slice(1);
 
-/** Step 1's tiles, in order (Open an app and More things follow them). Each tile's line is how the tile says it. */
+/** Step 1's main actions, first in its list (Open an app and the rest follow them). Each one's [tile] line is how step 1 says it. */
 export const tiles: (Thing & { icon: IconAsset; tile: string; settings: boolean })[] = [
   { id: "do:flashlight", name: "Flashlight", tile: "Turn the flashlight on or off", does: "Turns the flashlight on or off",
     icon: flashlightOn, settings: false, tool: tools.flash },
@@ -43,7 +43,7 @@ export const tiles: (Thing & { icon: IconAsset; tile: string; settings: boolean 
     icon: playPause, settings: false, tool: tools.play },
 ];
 
-/** Step 1's "More things": everything else, as one plain list (widget buttons have a row of their own there). */
+/** The rest of step 1's list, after Open an app (Widget button has a row of its own, after the first two). */
 export const more: (Thing & { icon: IconAsset })[] = [
   { id: "set:keylight", name: "Key light on or off", does: "Turns the keyboard's light off, or back on", icon: keyboard },
   { id: "do:kill", name: "Close the app you're in", does: "Fully closes the app in front of you", tool: tools.kill, icon: cancelPresentation },
@@ -75,7 +75,7 @@ export const more: (Thing & { icon: IconAsset })[] = [
   { id: "global:screenshot", name: "Screenshot", does: "Takes a picture of the screen", icon: screenshot },
 ];
 
-/** What any saved action is, in plain words: a tile, a More things item, an app or a widget button. */
+/** What any saved action is, in plain words: one of step 1's actions, an app or a widget button. */
 export function thing(s: State, id: string): Thing {
   const known = [...tiles, ...more].find(t => t.id === id);
   if (known) return known;
@@ -119,7 +119,8 @@ export function roomyTitle(title: string): string {
   return fill(words, TITLE_LINE).join("\n");
 }
 
-/** The little TT app that starts this action from apps that open apps (the side button's Shortcut keys), if it has one. */
+/** The little TT app that starts this action from apps that open apps (the side button's Shortcut keys), if it has one. Open an
+ * app has none. */
 export function helperFor(s: State, id: string): Helper | undefined {
   if (id.startsWith("widget:")) return s.helpers.find(h => h.tool === "widget" && `widget:${h.slot}` === id);
   const tool = thing(s, id).tool;
