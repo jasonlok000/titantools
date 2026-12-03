@@ -118,34 +118,30 @@ const presetActivity: Record<LightPreset, LightActivity | null> = {
   night_typing: "typing", typing: "typing", dark_field: "field", always_dark: "screen", phone: null, custom: null,
 };
 
+/** A connected feature: working ("ok"), its first reason why not ("why"), or not out yet ("soon"). */
 export type CheckItem = { label: string; ok: boolean; why: string };
 
 /**
- * The TitanKeys card (#14): each thing TitanTools and TitanKeys do together on this phone, working or with a short why not.
- * The first unmet need is the why: not installed, not the keyboard, no link yet, then the tool's own switch.
+ * The TitanKeys card (#14, owner's correction 2026-12-02): the features TitanTools and TitanKeys do together, not setup
+ * steps. Each is ✓ when working on this phone, or shows its first reason why not, in this order: TitanKeys not installed,
+ * not the keyboard, the tool's own setting, no link from TitanKeys yet. The last row is a feature still to come.
  */
 export function titanKeysChecklist(s: State): CheckItem[] {
   const { installed, selected } = s.titanKeys;
-  const link = s.light.linkAlive;
   const base = !installed ? "TitanKeys isn't installed" : !selected ? "TitanKeys isn't your keyboard" : null;
-  const noLink = base ?? (s.light.linkSeen ? "Type something to link up again" : "Type something to link up");
+  const noLink = s.light.linkAlive ? null : s.light.linkSeen ? "Type something to link up again" : "Type something to link up";
   const lightFor = s.light.preset === "custom" ? s.light.activity : presetActivity[s.light.preset];
   const item = (label: string, why: string | null): CheckItem => ({ label, ok: why === null, why: why ?? "" });
   return [
-    item("TitanKeys installed", installed ? null : "Not installed"),
-    item("TitanKeys is your keyboard", !installed ? "Not installed" : selected ? null : "Pick it in TitanKeys' setup"),
-    item("TitanKeys talks to TitanTools", link && !base ? null : noLink),
-    item("Key light follows your typing",
-      !s.light.on ? "Keyboard light is off"
+    item("The key light follows your typing in TitanKeys", base
+      ?? (!s.light.on ? "Keyboard light is off"
         : s.light.preset === "phone" ? "Set to Phone's own"
         : lightFor === "screen" ? "Set to light whenever the screen is on"
-        : !link || base ? noLink : null),
-    item("Keys for actions wait while you type",
-      !s.remap.on ? "Keys for actions is off"
-        : !s.remap.service ? "Turn it on in Accessibility"
-        : !link || base ? noLink : null),
-    item("Hold Symbols leaves holds to TitanKeys",
-      !s.hold.on ? "Hold Symbols is off" : base ?? null),
+        : noLink)),
+    item("Keys for actions stay out of your way while you type in TitanKeys, exact typing too", base
+      ?? (!s.remap.on ? "Keys for actions is off" : !s.remap.service ? "Turn it on in Accessibility" : noLink)),
+    item("Hold Symbols hands holds to TitanKeys", base ?? (!s.hold.on ? "Hold Symbols is off" : null)),
+    { label: "Enter to send in stubborn apps like Reddit (TitanKeys 3.1)", ok: false, why: "Coming soon" },
   ];
 }
 

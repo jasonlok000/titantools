@@ -62,7 +62,7 @@ export default function Home() {
     </Section>}
 
     <Section title="TitanKeys">
-      <Note>What works together with TitanKeys, a keyboard made for the Titan 2 Elite, on this phone.</Note>
+      <Note>TitanKeys is a keyboard made for the Titan 2 Elite. With it, these TitanTools features work together with your typing.</Note>
       {titanKeysChecklist(s).map(item => <Field key={item.label} label={item.label}>{item.ok ? "✓" : item.why}</Field>)}
       {s.titanKeys.installed
         ? <Field label="Open TitanKeys" onPress={() => void open("titanKeysApp")}>{""}</Field>
