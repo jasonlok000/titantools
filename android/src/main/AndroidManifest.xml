@@ -144,6 +144,12 @@
             android:exported="false"
             android:label="Widget button"
             android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!-- Hold a key's "Open an app": every app with its icon, a search box on top, then A to Z. -->
+        <activity
+            android:name="com.everyonesniche.titantools.quick.AppPickerActivity"
+            android:exported="false"
+            android:label="Which app?"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <!-- The one-press actions, opened by the helper apps (one tiny app each, which Shortcut keys, Key Mapper and the like
              can pick) and by TitanTools' Android shortcuts. Only apps signed with the same key may open it. -->
         <activity

@@ -12,7 +12,7 @@ export default function Hold() {
   const s = result.data;
   const { hold, titanKeys } = s;
   return <Screen title="Hold Symbols" subtitle="Hold a letter to type the symbol printed on it. Tap it for the letter.">
-    {titanKeys.selected && <Note>TitanKeys is your keyboard, and it does holds itself, so this waits. It comes back when you switch keyboards.</Note>}
+    {titanKeys.selected && <Note>TitanKeys does this while it's your keyboard.</Note>}
     <Section title="Hold Symbols">
       <Toggle label="On" subtitle={hold.status} value={hold.on} onChange={on => void set("hold_on", on)} />
       <Note>It needs Accessibility, to see the letter you hold, and Shizuku, to type the symbol.</Note>

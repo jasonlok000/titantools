@@ -202,6 +202,9 @@ public final class HoldService extends AccessibilityService
 
     private boolean handle(KeyEvent e) {
         int action = e.getAction(), key = e.getKeyCode();
+        // Step 2 of Hold a key is waiting for a key: it takes the press (any key it's given, Back and Square too).
+        Boolean captured = KeyCapture.INSTANCE.take(e);
+        if (captured != null) return captured;
         if (!physical(e) || (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP)) return false;
         if (action == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
             // The keyboard light's log notes that a key went down (never which one).
@@ -366,9 +369,13 @@ public final class HoldService extends AccessibilityService
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) refreshScreenState();
     }
 
-    @Override public void onInterrupt() { settle(); }
+    @Override public void onInterrupt() {
+        KeyCapture.INSTANCE.stop();
+        settle();
+    }
 
     @Override public boolean onUnbind(Intent intent) {
+        KeyCapture.INSTANCE.stop();
         settle();
         return super.onUnbind(intent);
     }
@@ -376,6 +383,7 @@ public final class HoldService extends AccessibilityService
     @Override public void onDestroy() {
         try { engine.resolve(SystemClock.uptimeMillis()); } catch (RuntimeException ignored) { }
         dead = true;
+        KeyCapture.INSTANCE.stop();
         main.removeCallbacksAndMessages(null);
         if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(this);
         try { unregisterReceiver(screens); } catch (IllegalArgumentException ignored) { }

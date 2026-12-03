@@ -1,19 +1,13 @@
 import { useEffect } from "react";
-import { Field, Screen, Section, Toggle, useSnapshot } from "ink";
-import { open, openUpdate, permissionsToDo, presetName, ready, seenWhatsNew, set, shortcutsOn, shizukuStopped, state, titanKeysChecklist, uninstall, type State } from "../lib/titantools";
+import { Field, Row, Screen, Section, Toggle, useSnapshot } from "ink";
+import { open, openUpdate, permissionsToDo, presetName, ready, seenWhatsNew, set, shizukuStopped, state, uninstall } from "../lib/titantools";
 import { Needs } from "../lib/actions";
 import { whatsNew } from "../lib/whatsnew";
 import { Note } from "../lib/note";
 
-/** "3 keys set": how many keys hold an action, for the Actions row. */
-const keysSet = (s: State) => {
-  const n = s.remap.keys.filter(k => k.hold).length;
-  return `${n} ${n === 1 ? "key" : "keys"} set`;
-};
-
 /**
- * Home (#13): Keyboard (Control keyboard backlight, Hold Symbols), Actions (holding keys merged in, owner 2026-12-03),
- * Permissions, the TitanKeys checklist (#14), and About (updates, old apps). A tool that is on but blocked says "Needs
+ * Home (#13): Keyboard (Control keyboard backlight, Hold Symbols, Hold a key), Permissions, About (updates, old apps), and
+ * one row for TitanKeys at the bottom (owner's mockup C, 2026-12-03). A tool that is on but blocked says "Needs
  * Shizuku" or "Needs Accessibility" and links to Permissions; its options show only while it's on.
  */
 export default function Home() {
@@ -23,7 +17,6 @@ export default function Home() {
   const s = result.data;
   const stopped = shizukuStopped(s);
   const todo = permissionsToDo(s);
-  const shortcuts = shortcutsOn(s);
   const news = s.updates.whatsNew ? whatsNew(s.updates.whatsNew) : [];
   return <Screen title="TitanTools" subtitle="Small tools for the Titan 2 Elite. Turn on what you want.">
     {s.updates.available && <Section title="Update available">
@@ -48,25 +41,13 @@ export default function Home() {
       {s.hold.on && !s.titanKeys.selected && !s.hold.accessibility && <Needs what="Accessibility" />}
       {s.hold.on && !s.titanKeys.selected && s.hold.accessibility && !ready(s) && !stopped && <Needs what="Shizuku" />}
       {s.hold.on && <Field label="Hold Symbols options" href="/hold">{""}</Field>}
-    </Section>
-
-    <Section title="Actions">
-      <Field label={`Switch layout, Rotate, Flashlight, Night mode, widget buttons and more${shortcuts ? ` (${shortcuts} on)` : ""}`}
-        href="/actions">{s.remap.on ? keysSet(s) : "Off"}</Field>
+      <Field label="Hold a key" href="/keys">{""}</Field>
       {s.remap.on && !s.remap.service && <Needs what="Accessibility" />}
     </Section>
 
     <Section title="Permissions">
       <Field label="Accessibility, Shizuku and more" href="/permissions">{todo ? `${todo} to do` : "All set"}</Field>
       <Note>Not every tool needs every permission. Each one says which tools use it.</Note>
-    </Section>
-
-    <Section title="TitanKeys">
-      <Note>TitanKeys is a keyboard made for the Titan 2 Elite. With it, these TitanTools features work together with your typing.</Note>
-      {titanKeysChecklist(s).map(item => <Field key={item.label} label={item.label}>{item.ok ? "✓" : item.why}</Field>)}
-      {s.titanKeys.installed
-        ? <Field label="Open TitanKeys" onPress={() => void open("titanKeysApp")}>{""}</Field>
-        : <Field label="Get it on Google Play" onPress={() => void open("titanKeysPage")}>{""}</Field>}
     </Section>
 
     <Section title="About">
@@ -78,6 +59,8 @@ export default function Home() {
           onPress={() => void uninstall(app.packageName)}>{app.running ? "Running" : ""}</Field>)}
       </>}
     </Section>
+    <Row title="Works with TitanKeys" subtitle="Our keyboard for the Titan 2 Elite"
+      onPress={() => void open(s.titanKeys.installed ? "titanKeysApp" : "titanKeysPage")} />
     <Note align="center">{`TitanTools ${s.version}`}</Note>
   </Screen>;
 }

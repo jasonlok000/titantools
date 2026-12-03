@@ -18,7 +18,7 @@ import java.util.concurrent.Executors
  */
 class KillActivity : QuickActivity() {
     override fun act(done: (String?) -> Unit) {
-        if (!Prefs.on(this, Prefs.KILL_ON)) return done("Kill app is off. Turn it on in TitanTools.")
+        if (!Prefs.on(this, Prefs.KILL_ON)) return done("Close the app you're in is off. Add it under Hold a key in TitanTools first.")
         val keyboard = KillRule.keyboardPackage(Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD))
         val launchers = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .map { it.activityInfo.packageName }.toSet()

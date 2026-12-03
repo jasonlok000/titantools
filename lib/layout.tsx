@@ -1,25 +1,26 @@
 import { useEffect, useState } from "react";
 import { Field, Section, SettingsChoices, TextInput } from "ink";
-import { open, set, type State } from "./titantools";
+import { set, type State } from "./titantools";
 import { Note } from "./note";
 
 /** The range TitanTools accepts for a custom size (ScaleSettings). 0 is the phone's own size. */
 const MIN = 200;
 const MAX = 480;
 
+/** The sizes in words, smaller to bigger, each with the DPI it has always been (0: the phone's own, 300 and 286). */
 const phone = [
-  { value: "0", label: "300 DPI (standard)" },
-  { value: "320", label: "320 DPI" },
-  { value: "344", label: "344 DPI (bigger)" },
+  { value: "0", label: "Standard" },
+  { value: "320", label: "Bigger" },
+  { value: "344", label: "Biggest" },
 ];
 
 const tablet = [
-  { value: "0", label: "286 DPI (standard)" },
-  { value: "270", label: "270 DPI" },
-  { value: "250", label: "250 DPI (smaller)" },
+  { value: "250", label: "Smallest" },
+  { value: "270", label: "Smaller" },
+  { value: "0", label: "Standard" },
 ];
 
-/** One mode's size: a preset, or Custom, a typed number from 200 to 480. */
+/** One layout's size: Smaller, Standard, Bigger and the like, with Custom (a number from 200 to 480) tucked under them. */
 function Size({ title, setting, saved, presets, fallback }: {
   title: string; setting: "phone_dpi" | "tablet_dpi"; saved: number; presets: { value: string; label: string }[]; fallback: number;
 }) {
@@ -41,24 +42,18 @@ function Size({ title, setting, saved, presets, fallback }: {
         setCustom(false);
         save(Number(value));
       }} />
-    {custom && <TextInput label="DPI" value={text} onChange={value => { setText(value); setProblem(null); }} placeholder={String(fallback)} />}
-    {custom && text.trim() !== "" && !valid && <Note>{`Enter a whole number from ${MIN} to ${MAX}.`}</Note>}
-    {custom && valid && typed !== saved && <Field label={`Save ${typed} DPI`} onPress={() => save(typed)}>{""}</Field>}
+    {custom && <TextInput label="Size in DPI" value={text} onChange={value => { setText(value); setProblem(null); }} placeholder={String(fallback)} />}
+    {custom && <Note>{`A number from ${MIN} to ${MAX}. Lower fits more on the screen.`}</Note>}
+    {custom && valid && typed !== saved && <Field label={`Save ${typed}`} onPress={() => save(typed)}>{""}</Field>}
     {problem && <Note>{problem}</Note>}
-    <Note>{`Now ${saved || fallback} DPI. Lower fits more on the screen.`}</Note>
   </Section>;
 }
 
-/** Switch layout's own options (#13: inside its action page): the side button, and the two sizes. */
+/** Phone or tablet layout's options: how big everything is in each layout. */
 export function LayoutOptions({ scale }: { scale: State["scale"] }) {
   return <>
-    <Section title="Side button">
-      <Note>In Shortcut keys, set the side button's long press to open TT - Switch layout. Install that little app below first.</Note>
-      <Field label="Open Shortcut keys" onPress={() => void open("shortcutKeys")}>{""}</Field>
-      {scale.on && <Field label="Switch now" onPress={() => void open("scaleNow")}>{""}</Field>}
-    </Section>
     <Size title="Phone layout" setting="phone_dpi" saved={scale.phoneDpi} presets={phone} fallback={300} />
     <Size title="Tablet layout" setting="tablet_dpi" saved={scale.tabletDpi} presets={tablet} fallback={286} />
-    <Note>The phone starts at 300 DPI. Tablet layout has to be lower than phone layout. New sizes kick in on the next switch.</Note>
+    <Note>Tablet layout has to be smaller than phone layout. A new size shows on the next switch.</Note>
   </>;
 }

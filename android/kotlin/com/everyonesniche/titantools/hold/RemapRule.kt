@@ -60,6 +60,37 @@ object RemapRule {
         else -> "Key $code"
     }
 
+    /** The key's name on its key cap, on screen: fn and Square without the extra words. */
+    fun cap(code: Int): String = when (code) {
+        FN -> "fn"
+        RECENTS -> "Square"
+        else -> name(code)
+    }
+
+    /**
+     * The side button's key codes, when Android passes its press on at all. None known yet: step 2 of Hold a key logs the
+     * number of every key it can't use, so the side button's code shows up there and goes in here.
+     */
+    val SIDE_BUTTON: Set<Int> = emptySet()
+
+    /** What step 2 of Hold a key makes of a pressed key. */
+    enum class Pressed { Usable, SideButton, Other }
+
+    fun pressed(code: Int): Pressed = when (canonical(code)) {
+        in KEYS -> Pressed.Usable
+        in SIDE_BUTTON -> Pressed.SideButton
+        else -> Pressed.Other
+    }
+
+    /** A key that can't hold an action, by name, for "<name> can't do this". */
+    fun otherName(code: Int): String = when (code) {
+        24, 25, 164 -> "Volume"
+        HOME -> "Home"
+        26 -> "Power"
+        in 7..16 -> "A number"
+        else -> "That key"
+    }
+
     /** What kind of key, for the log, which never says which letter. */
     fun kind(code: Int): String = if (code in LETTERS) "letter" else name(code)
 

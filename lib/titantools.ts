@@ -1,4 +1,4 @@
-import { resource } from "ink";
+import { resource, setRouteParents } from "ink";
 import { callNative, onNativeMessage } from "ink/native";
 
 export type LightActivity = "screen" | "field" | "typing";
@@ -19,31 +19,32 @@ export type State = {
     staySeconds: number;
     /** Only while typing in Night mode. */
     nightTyping: boolean;
-    /** TitanKeys is the keyboard; Typing falls back to the firmware's key presses (no 0-second stay then). */
-    titanKeysKeyboard: boolean; keyPresses: boolean;
-    /** TitanKeys has sent a typing message, and sent one in the last 10 minutes. */
-    linkSeen: boolean; linkAlive: boolean;
+    /** Typing goes by the firmware's key presses (no TitanKeys link), so there's no 0-second stay. */
+    keyPresses: boolean;
     /** The light sensor's reading now, while the light runs and the screen is on; else null. */
     roomLux: number | null;
   };
-  scale: { on: boolean; status: string; phoneDpi: number; tabletDpi: number };
+  scale: { on: boolean; phoneDpi: number; tabletDpi: number };
   hold: { on: boolean; status: string; accessibility: boolean; millis: number; vibrate: boolean; passwords: boolean };
-  rotation: { on: boolean; status: string };
-  flash: { on: boolean; lit: boolean };
+  /** Rotate's options: which way landscape turns (1 left, 3 right), upside-down portrait too, turn off auto-rotate. */
+  rotation: { on: boolean; landscape: 1 | 3; upsideDown: boolean; lock: boolean };
+  flash: { on: boolean };
   play: { on: boolean };
   kill: { on: boolean };
   /** Widget buttons: each a name, the widget's app, the picked button, its helper app slot (0 for none), and whether its widget is still there. */
   widgets: WidgetButton[];
   /** A widget button just added, whose page opens next (#11), or null. */
   widgetAdded: string | null;
+  /** Hold a key's "Open an app": the app just picked ("app:<package>"), for step 2, or null. */
+  appPicked: string | null;
   /** The helper apps, for apps that launch apps (Shortcut keys, Key Mapper): each with its tool, and installed or not. */
   helpers: Helper[];
-  night: { on: boolean; active: boolean; extraDim: boolean; dimLevel: number; darkTheme: boolean };
+  night: { on: boolean; extraDim: boolean; dimLevel: number; darkTheme: boolean };
   oldApps: { packageName: string; name: string; tool: "light" | "scale" | "hold"; running: boolean }[];
   titanKeys: { installed: boolean; selected: boolean };
   /** Update checks: on or off, a newer version found (or null), and the version code to show what's new for once (0 for none). */
   updates: { on: boolean; available: string | null; whatsNew: number };
-  /** Holding keys for actions (on the Actions screen): on or off, the hold time, every key with its hold and double press actions, Accessibility and Shizuku. */
+  /** Hold a key: on or off, the hold time, every key with its action, Accessibility and Shizuku. */
   remap: { on: boolean; holdMillis: number; keys: RemapKey[]; service: boolean; shizuku: boolean };
   /** Do Not Disturb access and Modify system settings, which some phone actions ask for (#13). */
   permissions: { dnd: boolean; writeSettings: boolean };
@@ -55,12 +56,13 @@ export type Setting =
   | "light_level" | "light_dark_lux" | "light_stay_seconds" | "light_preset" | "light_activity"
   | "light_dark_room" | "light_night_hours" | "light_dark_theme" | "light_any_time" | "light_night_from" | "light_night_to" | "light_night_typing"
   | "night_extra_dim" | "night_dim_level" | "night_dark_theme"
-  | "hold_millis" | "phone_dpi" | "tablet_dpi" | "updates_on" | "remap_on" | "remap_hold_millis";
+  | "hold_millis" | "phone_dpi" | "tablet_dpi" | "updates_on" | "remap_on" | "remap_hold_millis"
+  | "rotate_landscape" | "rotate_upside_down" | "rotate_lock";
 
 /** The pages setup and the cards open. */
 export type Page =
   | "shizukuStore" | "shizukuApp" | "developerOptions" | "aboutPhone" | "accessibility" | "appInfo" | "shortcutKeys"
-  | "titanKeysPage" | "titanKeysApp" | "scaleNow" | "dndAccess" | "writeSettings";
+  | "titanKeysPage" | "titanKeysApp" | "dndAccess" | "writeSettings";
 
 const native = (operation: string, payload: object = {}) => callNative("titantools", operation, payload);
 
@@ -68,6 +70,9 @@ export const state = resource({
   key: () => ["titantools"],
   load: async (): Promise<State> => JSON.parse(await native("state")),
 })();
+
+// Hold a key's list sits right under Home: saving a key from step 2 goes back to it, with the steps closed behind it.
+setRouteParents(path => path === "/keys" ? "/" : undefined);
 
 // Shizuku coming or going, a tool's status changing, the window coming back: read it all again.
 onNativeMessage("titantools-state", () => void state.refresh());
@@ -84,8 +89,21 @@ export const pinShortcut = (action: string, label: string, entry?: string) => na
 export const openSlider = (kind: "level" | "dark" | "dim") => native("lightSlider", { kind });
 /** Sets key [code]'s hold action, or clears it with "". */
 export const setRemap = (code: number, action: string) => then(native("remapSet", { key: code, action }));
-/** Every launchable app, for a hold to open. */
-export const listApps = async (): Promise<{ id: string; label: string }[]> => JSON.parse(await native("apps"));
+/** Opens the app list (step 1's "Open an app"); the pick comes back as State.appPicked. */
+export const pickApp = () => native("pickApp");
+/** The picked app was taken to step 2. */
+export const appPickedSeen = () => then(native("appPickedSeen"));
+
+/** Step 2's key capture: "on", "off" (Accessibility isn't running) or "waiting" (TitanTools isn't in front). */
+export type Capture = "on" | "off" | "waiting";
+/** Starts or renews step 2's capture of the next key press. It runs out by itself 30 seconds after the last call. */
+export const captureStart = async (): Promise<Capture> => JSON.parse(await native("captureStart"));
+export const captureStop = () => native("captureStop");
+/** The key step 2 caught: its saved code, usable or not ("side" for the side button), and its name. */
+export type Pressed = { code: number; kind: "usable" | "side" | "other"; name: string };
+/** Listens for step 2's key; one listener at a time. Returns the way to stop listening. */
+export const onKeyPressed = (listener: (key: Pressed) => void) =>
+  onNativeMessage("titantools-key", message => listener(message as unknown as Pressed));
 /** Opens the newer release's page. */
 export const openUpdate = () => native("openUpdate");
 /** What's new was read: it isn't shown again until the next update. */
@@ -117,40 +135,9 @@ export const luxPercent = (lux: number) => Math.min(100, Math.max(0, Math.round(
 export const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-/** The light's activity after its preset: what the keys light for. Null for Custom, which keeps its own. */
-const presetActivity: Record<LightPreset, LightActivity | null> = {
-  night_typing: "typing", typing: "typing", dark_field: "field", always_dark: "screen", custom: null,
-};
-
-/** A connected feature: working ("ok"), its first reason why not ("why"), or not out yet ("soon"). */
-export type CheckItem = { label: string; ok: boolean; why: string };
-
-/**
- * The TitanKeys card (#14, owner's correction 2026-12-02): the features TitanTools and TitanKeys do together, not setup
- * steps. Each is ✓ when working on this phone, or shows its first reason why not, in this order: TitanKeys not installed,
- * not the keyboard, the tool's own setting, no link from TitanKeys yet. The last row is a feature still to come.
- */
-export function titanKeysChecklist(s: State): CheckItem[] {
-  const { installed, selected } = s.titanKeys;
-  const base = !installed ? "TitanKeys isn't installed" : !selected ? "TitanKeys isn't your keyboard" : null;
-  const noLink = s.light.linkAlive ? null : s.light.linkSeen ? "Type something to link up again" : "Type something to link up";
-  const lightFor = s.light.preset === "custom" ? s.light.activity : presetActivity[s.light.preset];
-  const item = (label: string, why: string | null): CheckItem => ({ label, ok: why === null, why: why ?? "" });
-  return [
-    item("The key light follows your typing in TitanKeys", base
-      ?? (!s.light.on ? "Control keyboard backlight is off"
-        : lightFor === "screen" ? "Set to light whenever the screen is on"
-        : noLink)),
-    item("Held keys for actions stay out of your way while you type in TitanKeys, exact typing too", base
-      ?? (!s.remap.on ? "Holding keys is off" : !s.remap.service ? "Turn it on in Accessibility" : noLink)),
-    item("Hold Symbols hands holds to TitanKeys", base ?? (!s.hold.on ? "Hold Symbols is off" : null)),
-    { label: "Enter to send in stubborn apps like Reddit (TitanKeys 3.1)", ok: false, why: "Coming soon" },
-  ];
-}
-
 /**
  * How many permissions a tool that is on still waits for (#13): Accessibility for Hold Symbols (unless TitanKeys does holds)
- * or holding keys for actions, and Shizuku for any Shizuku tool. Do Not Disturb and system settings are asked for when used.
+ * or Hold a key, and Shizuku for any Shizuku tool. Do Not Disturb and system settings are asked for when used.
  */
 export function permissionsToDo(s: State): number {
   const holds = s.hold.on && !s.titanKeys.selected;
@@ -159,11 +146,9 @@ export function permissionsToDo(s: State): number {
   return Number(accessibility) + Number(shizuku);
 }
 
-/** How many of the Shortcuts are on, for the home card. */
-export const shortcutsOn = (s: State) => [s.scale.on, s.rotation.on, s.flash.on, s.night.on, s.play.on, s.kill.on].filter(Boolean).length + s.widgets.length;
-
 export type RemapAction = { id: string; label: string } | null;
-export type RemapKey = { code: number; name: string; hold: RemapAction };
+/** A key that can hold an action: its code, its full name, its name on the key cap ("fn", "Square"), and its action. */
+export type RemapKey = { code: number; name: string; cap: string; hold: RemapAction };
 
 export type WidgetButton = { id: string; name: string; app: string; button: string; slot: number; ok: boolean };
 

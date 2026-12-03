@@ -2,12 +2,28 @@ package com.everyonesniche.titantools.rotate
 
 /** Rotation's choices, pure so the checks can run them. Rotations are Surface.ROTATION_0..3. */
 object RotationRule {
-    /** Portrait (0) goes to landscape (1); any landscape or upside-down goes back to portrait. */
-    fun next(current: Int): Int = if (current == 0) 1 else 0
+    /** Landscape turned to the left, keys on the right (Surface.ROTATION_90): the default, as before Rotate had options. */
+    const val LEFT = 1
+    /** Landscape turned to the right, for left hands (Surface.ROTATION_270). */
+    const val RIGHT = 3
+
+    /**
+     * Each hold's next rotation. Portrait goes to [landscapeTurn] (LEFT or RIGHT); landscape goes back to portrait, or with
+     * [upsideDown] on to upside-down portrait first; upside down goes back to portrait.
+     */
+    fun next(current: Int, landscapeTurn: Int = LEFT, upsideDown: Boolean = false): Int = when {
+        current == 0 -> if (landscapeTurn == RIGHT) RIGHT else LEFT
+        landscape(current) && upsideDown -> 2
+        else -> 0
+    }
 
     fun landscape(rotation: Int): Boolean = rotation == 1 || rotation == 3
 
-    fun label(rotation: Int): String = if (landscape(rotation)) "Landscape" else "Portrait"
+    fun label(rotation: Int): String = when {
+        landscape(rotation) -> "Landscape"
+        rotation == 2 -> "Upside down"
+        else -> "Portrait"
+    }
 
     fun validRotation(value: Int?): Boolean = value != null && value in 0..3
 

@@ -4,15 +4,14 @@
  */
 const notes: Record<number, string[]> = {
   49: [
-    "Keys for actions: hold Space, Enter, Backspace, Shift, Alt, Sym, fn or the square button too.",
-    "New actions: keyboard light off and on, Do Not Disturb, ringer, brightness, auto-rotate, next and previous track, volume, and panels for Wi-Fi, Bluetooth and more.",
+    "Hold a key is simpler: add a shortcut, then press the key you want.",
+    "Hold Space, Enter, Backspace, Shift, Alt, Sym, fn, Back or Square too, not just letters.",
+    "New things a key can do: key light off and on, Do Not Disturb, ringer, brightness, auto-rotate, next and previous track, volume, and panels for Wi-Fi, Bluetooth and more.",
+    "Rotate the screen can turn landscape either way, go upside down too, and leave auto-rotate on.",
     "Holds stay TitanKeys' while its window is open, so exact typing in terminals works as it should.",
     "Control keyboard backlight: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
-    "Adding a widget button opens its page. Each action's little TT app shows up once you turn that action on.",
-    "A simpler layout: Keyboard, Actions and Permissions. Each action's page shows every way to start it, and Permissions says which tools need what, so you can skip what you don't use.",
-    "Actions and Keys for actions are one screen now: each action shows the key that runs it, and the home screen says how many keys are set.",
+    "A simpler layout. Permissions says which tools need what, so you can skip what you don't use.",
     "A tool's options stay hidden until you turn it on. Phone's own is gone, since the toggle already does that.",
-    "The TitanKeys card shows which features work together with TitanKeys on this phone.",
   ],
   42: [
     "Clearer words all through TitanTools.",

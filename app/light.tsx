@@ -47,17 +47,12 @@ export default function Light() {
     </Section>}
     {custom && <Section title="And">
       <DescribedChoices<LightActivity> value={light.activity} options={activities} onChange={value => void set("light_activity", value)} />
-      {light.activity !== "screen" && light.titanKeysKeyboard && !light.linkSeen &&
-        <Note>Waiting for TitanKeys. Type something and it links up.</Note>}
-      {light.activity === "typing" && light.keyPresses && !(light.titanKeysKeyboard && !light.linkSeen) &&
-        <Note>Without TitanKeys, pressing a key counts as typing.</Note>}
     </Section>}
     {light.nightTyping && <Note>While Night mode is on, the keys light only as you type, whatever you picked here. Change it in Night mode.</Note>}
     {(light.activity !== "screen" || light.nightTyping) && <Section title="Stay lit after">
       <SettingsChoices value={String(stay)} options={stays.map(s => ({ value: String(s), label: `${s} seconds` }))}
         onChange={value => void set("light_stay_seconds", Number(value))} />
       <Note>How long the keys stay lit after you stop typing, or close the text box.</Note>
-      {light.activity === "typing" && light.keyPresses && <Note>Without TitanKeys there's no 0: a key press keeps the light on for at least a second.</Note>}
     </Section>}
     {<Section title="Brightness and darkness">
       <Field label="Brightness" onPress={() => void openSlider("level")}>{`${levelPercent(light.level)}%`}</Field>

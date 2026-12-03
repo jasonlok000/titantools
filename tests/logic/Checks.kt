@@ -310,6 +310,15 @@ private fun keysForActions() {
     check("typing: typing in the launcher's search is", RemapRule.typing(true, true, home.after(true, now, now, "typing")))
     check("typing: a field opened after the home search is", RemapRule.typing(true, true, home.after(true, now, now, "field")))
     check("home: ends when the keyboard hides", !home.after(false, now, now).onHome)
+
+    // Hold a key's step 2: the key pressed.
+    check("pressed: letters, Space, Back and Square are usable", listOf(29, 54, 62, 4, 187, 60).all { RemapRule.pressed(it) == RemapRule.Pressed.Usable })
+    check("pressed: left Shift, right Alt and Ctrl count as Shift, Alt and fn", listOf(59, 58, 113, 114).all { RemapRule.pressed(it) == RemapRule.Pressed.Usable })
+    check("pressed: volume, Home, power and numbers can't", listOf(24, 25, 3, 26, 8).all { RemapRule.pressed(it) == RemapRule.Pressed.Other })
+    check("pressed: names for what can't", RemapRule.otherName(24) == "Volume" && RemapRule.otherName(25) == "Volume" &&
+        RemapRule.otherName(3) == "Home" && RemapRule.otherName(26) == "Power" && RemapRule.otherName(500) == "That key")
+    check("caps: short names", RemapRule.cap(119) == "fn" && RemapRule.cap(187) == "Square" && RemapRule.cap(29) == "A" && RemapRule.cap(4) == "Back")
+    check("side button: never a usable key", RemapRule.SIDE_BUTTON.none { it in RemapRule.KEYS })
 }
 
 private fun levels() {
@@ -334,7 +343,13 @@ private fun rotation() {
     check("portrait flips to landscape", RotationRule.next(0) == 1)
     check("landscape flips to portrait", RotationRule.next(1) == 0 && RotationRule.next(3) == 0)
     check("upside down goes to portrait", RotationRule.next(2) == 0)
-    check("labels", RotationRule.label(0) == "Portrait" && RotationRule.label(1) == "Landscape" && RotationRule.label(3) == "Landscape")
+    check("labels", RotationRule.label(0) == "Portrait" && RotationRule.label(1) == "Landscape" && RotationRule.label(3) == "Landscape" &&
+        RotationRule.label(2) == "Upside down")
+    check("landscape to the left is ROTATION_90, as before", RotationRule.next(0, RotationRule.LEFT) == 1)
+    check("landscape to the right is ROTATION_270", RotationRule.next(0, RotationRule.RIGHT) == 3 && RotationRule.next(3, RotationRule.RIGHT) == 0)
+    check("upside down too: portrait, landscape, upside down, portrait", RotationRule.next(0, RotationRule.LEFT, true) == 1 &&
+        RotationRule.next(1, RotationRule.LEFT, true) == 2 && RotationRule.next(2, RotationRule.LEFT, true) == 0 &&
+        RotationRule.next(3, RotationRule.RIGHT, true) == 2)
     val saved = RotationRule.Saved(autoRotate = 1, rotation = 0)
     check("off: auto-rotate back on after a flip", RotationRule.restoreWrites(saved, 0, 1) ==
         listOf("user_rotation" to 0, "accelerometer_rotation" to 1))

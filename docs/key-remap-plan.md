@@ -37,6 +37,8 @@ launcher).
   **Can't without Shizuku:** switching Wi-Fi, Bluetooth, mobile data or airplane mode directly; for Wi-Fi, Bluetooth and data
   open the quick panel instead.
 - **Settings screen:** a list of letter keys, each with an action, and the hold time. Off by default.
+  (Since 1.2.0, owner's mockup C: "Hold a key" lists your shortcuts; you add one by picking what it does, then pressing the
+  key, which the Accessibility service catches while that page is open.)
 
 ## Done when
 

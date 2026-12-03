@@ -12,6 +12,10 @@ object Prefs {
     const val HOLD_ON = "hold_on"
     const val ROTATION_ON = "rotation_on"
     /** The phone's own auto-rotate and rotation, saved when Rotation was turned on, put back when it's off. */
+    /** Rotate's options: which way landscape turns (RotationRule.LEFT or RIGHT), upside-down portrait too, turn off auto-rotate. */
+    const val ROTATE_LANDSCAPE = "rotate_landscape"
+    const val ROTATE_UPSIDE_DOWN = "rotate_upside_down"
+    const val ROTATE_LOCK = "rotate_lock"
     const val ROTATION_SAVED = "rotation_saved"
     const val ROTATION_SAVED_AUTO = "rotation_saved_auto"
     const val ROTATION_SAVED_ROTATION = "rotation_saved_rotation"
@@ -49,6 +53,8 @@ object Prefs {
     const val WIDGET_HEIGHT = "widget_height"
     /** A widget button just added, whose page the app opens next (#11), until it has. */
     const val WIDGET_ADDED = "widget_added"
+    /** Hold a key's "Open an app": the app just picked ("app:<package>"), for step 2 to take, or nothing. */
+    const val APP_PICKED = "app_picked"
     /** Night mode: the tool, whether it's on now, its options, and the phone's values from before it went on. */
     const val NIGHT_ON = "night_on"
     const val NIGHT_ACTIVE = "night_active"

@@ -26,8 +26,6 @@ object Rotation {
     fun current(context: Context): Int =
         context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
 
-    fun label(context: Context): String = RotationRule.label(current(context))
-
     private fun readSystem(context: Context, name: String): Int? = try {
         Settings.System.getInt(context.contentResolver, name)
     } catch (error: Exception) {
@@ -79,13 +77,14 @@ object Rotation {
     fun sync(context: Context) = com.everyonesniche.titantools.quick.Shortcuts.sync(context)
 
     /**
-     * Flips between portrait and landscape, locked. Waits a moment for Shizuku, whose binder arrives as the process starts.
-     * [done] gets "Portrait", "Landscape" or what went wrong, on the main thread.
+     * Flips between portrait and landscape (and upside down, if picked), locked unless Turn off auto-rotate is off. Waits a
+     * moment for Shizuku, whose binder arrives as the process starts.
+     * [done] gets "Portrait", "Landscape", "Upside down" or what went wrong, on the main thread.
      */
     fun flip(context: Context, done: (String) -> Unit) {
         val app = context.applicationContext
         if (!Prefs.on(app, Prefs.ROTATION_ON)) {
-            done("Rotation is off. Turn it on in TitanTools.")
+            done("Rotate the screen is off. Add it under Hold a key in TitanTools first.")
             return
         }
         work.execute {
@@ -99,10 +98,17 @@ object Rotation {
                 !Shizuku.allowed() -> "Allow TitanTools in Shizuku first. Open TitanTools to set it up."
                 else -> try {
                     // The rotation asked for, not the screen's: an app that insists on portrait could hold the screen upright.
-                    val chosen = readSystem(app, Settings.System.USER_ROTATION)
-                        .takeIf { readSystem(app, Settings.System.ACCELEROMETER_ROTATION) == 0 } ?: current(app)
-                    val target = RotationRule.next(chosen)
+                    val autoRotate = readSystem(app, Settings.System.ACCELEROMETER_ROTATION) == 1
+                    val chosen = readSystem(app, Settings.System.USER_ROTATION).takeIf { !autoRotate } ?: current(app)
+                    val prefs = Prefs.of(app)
+                    val target = RotationRule.next(chosen, prefs.getInt(Prefs.ROTATE_LANDSCAPE, RotationRule.LEFT),
+                        prefs.getBoolean(Prefs.ROTATE_UPSIDE_DOWN, false))
                     Shell.lockRotation(target)
+                    // "Turn off auto-rotate" off: auto-rotate comes back on as it was, so tilting the phone can turn it again.
+                    if (autoRotate && !prefs.getBoolean(Prefs.ROTATE_LOCK, true)) {
+                        Shell.fixedToUserRotation(false)
+                        Shell.putRotationSetting(Settings.System.ACCELEROMETER_ROTATION, 1)
+                    }
                     RotationRule.label(target)
                 } catch (error: Exception) {
                     Log.w(TAG, "Couldn't rotate", error)

@@ -20,6 +20,8 @@ import com.everyonesniche.titantools.core.OldApps
 import com.everyonesniche.titantools.core.Prefs
 import com.everyonesniche.titantools.core.Status
 import com.everyonesniche.titantools.hold.HoldPause
+import com.everyonesniche.titantools.hold.KeyCapture
+import com.everyonesniche.titantools.hold.RemapRule
 import com.everyonesniche.titantools.hold.HoldService
 import com.everyonesniche.titantools.light.LightRecovery
 import com.everyonesniche.titantools.light.LightService
@@ -79,6 +81,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             Rotation.restoreSoon(activity)
             NightMode.restoreSoon(activity)
             changed()
+        } else {
+            // Step 2 of Hold a key stops taking keys the moment TitanTools isn't in front; the page starts it again on return.
+            KeyCapture.stop()
         }
     }
 
@@ -134,6 +139,7 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
 
     override fun onActivityDestroyed(target: android.app.Activity) {
         if (target !== activity) return
+        KeyCapture.stop()
         stops.forEach { it() }
         activity.contentResolver.unregisterContentObserver(observer)
         activity.application.unregisterActivityLifecycleCallbacks(this)
@@ -159,19 +165,15 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                     complete(NativeResult.Failure(NativeErrorKind.UNEXPECTED, error.message ?: "Couldn't load your settings", true))
                 }
             }
-            // The apps a hold can open: every launchable app, by label.
-            "apps" -> work.execute {
-                try {
-                    val pm = activity.packageManager
-                    val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-                        .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
-                        .distinctBy { it.first }.sortedBy { it.second.lowercase() }
-                    val list = JSONArray()
-                    apps.forEach { (pkg, label) -> list.put(JSONObject().put("id", "app:$pkg").put("label", label)) }
-                    complete(NativeResult.Success(list.toString()))
-                } catch (error: Exception) {
-                    complete(NativeResult.Failure(NativeErrorKind.UNEXPECTED, error.message ?: "Couldn't load your apps", true))
+            // Step 2 of Hold a key: take the next key press, or renew the capture while the page stays open (KeyCapture). "on",
+            // "off" when the Accessibility service isn't running, or "waiting" while TitanTools isn't in front.
+            "captureStart" -> {
+                val result = when {
+                    !activity.hasWindowFocus() -> "waiting"
+                    KeyCapture.start { code -> pressed(code) } -> "on"
+                    else -> "off"
                 }
+                complete(NativeResult.Success(JSONObject.quote(result)))
             }
             else -> try {
                 run(operation, data)
@@ -188,6 +190,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "lightPreview" -> LightService.instance?.preview(data.getInt("level"))
             "lightSlider" -> activity.startActivity(Intent(activity, com.everyonesniche.titantools.light.SliderActivity::class.java)
                 .putExtra(com.everyonesniche.titantools.light.SliderActivity.EXTRA_KIND, data.getString("kind")))
+            "captureStop" -> KeyCapture.stop()
+            "pickApp" -> activity.startActivity(Intent(activity, com.everyonesniche.titantools.quick.AppPickerActivity::class.java))
+            "appPickedSeen" -> Prefs.of(activity).edit().remove(Prefs.APP_PICKED).commit()
             "remapSet" -> {
                 com.everyonesniche.titantools.hold.KeyRemap.set(activity, data.getInt("key"), data.getString("action"))
             }
@@ -231,11 +236,25 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
         }
     }
 
+    /** The key step 2 caught: its saved code, whether it can hold an action, and its name. */
+    private fun pressed(code: Int) {
+        val saved = RemapRule.canonical(code)
+        val (kind, name) = when (RemapRule.pressed(code)) {
+            RemapRule.Pressed.Usable -> "usable" to RemapRule.cap(saved)
+            RemapRule.Pressed.SideButton -> "side" to "The side button"
+            RemapRule.Pressed.Other -> "other" to RemapRule.otherName(code)
+        }
+        activity.emit(JSONObject().put("type", "titantools-key").put("code", saved).put("kind", kind).put("name", name).toString())
+    }
+
     private fun set(key: String, value: Any) {
         val editor = Prefs.of(activity).edit()
         when (key) {
             Prefs.LIGHT_ON, Prefs.SCALE_ON, Prefs.HOLD_ON, Prefs.ROTATION_ON, Prefs.FLASH_ON, Prefs.NIGHT_ON, Prefs.PLAY_ON, Prefs.WIDGET_ON, Prefs.KILL_ON,
-            Prefs.HOLD_VIBRATE, Prefs.HOLD_PASSWORDS, Prefs.UPDATES_ON, Prefs.NIGHT_EXTRA_DIM, Prefs.NIGHT_DARK_THEME, Prefs.LIGHT_NIGHT_TYPING -> editor.putBoolean(key, value as Boolean)
+            Prefs.HOLD_VIBRATE, Prefs.HOLD_PASSWORDS, Prefs.UPDATES_ON, Prefs.NIGHT_EXTRA_DIM, Prefs.NIGHT_DARK_THEME, Prefs.LIGHT_NIGHT_TYPING,
+            Prefs.ROTATE_UPSIDE_DOWN, Prefs.ROTATE_LOCK -> editor.putBoolean(key, value as Boolean)
+            Prefs.ROTATE_LANDSCAPE -> editor.putInt(key, if ((value as Number).toInt() == com.everyonesniche.titantools.rotate.RotationRule.RIGHT)
+                com.everyonesniche.titantools.rotate.RotationRule.RIGHT else com.everyonesniche.titantools.rotate.RotationRule.LEFT)
             // Editing a list makes the light's rule Custom.
             Prefs.LIGHT_DARK_ROOM, Prefs.LIGHT_NIGHT_HOURS, Prefs.LIGHT_DARK_THEME, Prefs.LIGHT_ANY_TIME ->
                 editor.putBoolean(key, value as Boolean).putString(Prefs.LIGHT_PRESET, LightRule.Preset.Custom.id)
@@ -306,7 +325,6 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "dndAccess" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             "writeSettings" -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${activity.packageName}"))
             "shortcutKeys" -> shortcutKeys()
-            "scaleNow" -> Intent(activity, ScaleActivity::class.java)
             "widgetSetup" -> Intent(activity, WidgetSetupActivity::class.java)
             "titanKeysPage" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://everyones-niche.com/titankeys/"))
             "titanKeysApp" -> activity.packageManager.getLaunchIntentForPackage(Installed.TITANKEYS)
@@ -370,11 +388,6 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
         }
 
         val scaleOn = prefs.getBoolean(Prefs.SCALE_ON, false)
-        val scaleStatus = when {
-            !scaleOn -> "Off"
-            shizukuPause != null -> shizukuPause
-            else -> "On: long-press the side button"
-        }
 
         val holdOn = prefs.getBoolean(Prefs.HOLD_ON, false)
         val accessibility = holdServiceOn()
@@ -408,23 +421,23 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                 .put("preset", Prefs.preset(activity).id).put("activity", lightActivity.id)
                 .put("darkRoom", darkness.darkRoom).put("nightHours", darkness.nightHours).put("darkTheme", darkness.darkTheme)
                 .put("anyTime", darkness.anyTime).put("nightFrom", Prefs.nightFrom(activity)).put("nightTo", Prefs.nightTo(activity))
-                .put("staySeconds", Prefs.staySeconds(activity)).put("nightTyping", prefs.getBoolean(Prefs.LIGHT_NIGHT_TYPING, false)).put("titanKeysKeyboard", titanKeysKeyboard)
+                .put("staySeconds", Prefs.staySeconds(activity)).put("nightTyping", prefs.getBoolean(Prefs.LIGHT_NIGHT_TYPING, false))
                 .put("keyPresses", source == LightRule.Source.FirmwareKeys)
-                .put("linkSeen", link.seen).put("linkAlive", LightRule.alive(link, now))
                 .put("roomLux", LightService.instance?.roomLux?.takeIf { it.isFinite() }?.toDouble() ?: JSONObject.NULL))
             .put("updates", com.everyonesniche.titantools.core.Updates.let { updates ->
                 val release = updates.available(activity)
                 JSONObject().put("on", updates.on(activity)).put("whatsNew", updates.whatsNew(activity))
                     .put("available", release?.version ?: JSONObject.NULL)
             })
-            .put("scale", JSONObject().put("on", scaleOn).put("status", scaleStatus)
+            .put("scale", JSONObject().put("on", scaleOn)
                 .put("phoneDpi", prefs.getInt(Prefs.PHONE_DPI, 0)).put("tabletDpi", prefs.getInt(Prefs.TABLET_DPI, 0)))
             .put("hold", JSONObject().put("on", holdOn).put("status", holdStatus).put("accessibility", accessibility)
                 .put("millis", Prefs.holdMillis(activity)).put("vibrate", prefs.getBoolean(Prefs.HOLD_VIBRATE, true))
                 .put("passwords", prefs.getBoolean(Prefs.HOLD_PASSWORDS, false)))
             .put("rotation", JSONObject().put("on", prefs.getBoolean(Prefs.ROTATION_ON, false))
-                .put("status", if (!prefs.getBoolean(Prefs.ROTATION_ON, false)) "Off" else shizukuPause ?: Rotation.label(activity)))
-            .put("flash", JSONObject().put("on", prefs.getBoolean(Prefs.FLASH_ON, false)).put("lit", Torch.on))
+                .put("landscape", prefs.getInt(Prefs.ROTATE_LANDSCAPE, com.everyonesniche.titantools.rotate.RotationRule.LEFT))
+                .put("upsideDown", prefs.getBoolean(Prefs.ROTATE_UPSIDE_DOWN, false)).put("lock", prefs.getBoolean(Prefs.ROTATE_LOCK, true)))
+            .put("flash", JSONObject().put("on", prefs.getBoolean(Prefs.FLASH_ON, false)))
             .put("play", JSONObject().put("on", prefs.getBoolean(Prefs.PLAY_ON, false)))
             .put("kill", JSONObject().put("on", prefs.getBoolean(Prefs.KILL_ON, false)))
             .put("widgets", JSONArray().apply {
@@ -432,11 +445,12 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                     .put("button", e.button).put("slot", e.slot).put("ok", WidgetButton.info(activity, e) != null))
             })
             .put("widgetAdded", prefs.getString(Prefs.WIDGET_ADDED, null) ?: JSONObject.NULL)
+            .put("appPicked", prefs.getString(Prefs.APP_PICKED, null) ?: JSONObject.NULL)
             .put("helpers", JSONArray().apply {
                 for (h in HelperApps.all) put(JSONObject().put("packageName", h.packageName).put("label", h.label)
                     .put("tool", h.tool).put("slot", h.slot).put("installed", HelperApps.installed(activity, h)))
             })
-            .put("night", JSONObject().put("on", prefs.getBoolean(Prefs.NIGHT_ON, false)).put("active", NightMode.active(activity))
+            .put("night", JSONObject().put("on", prefs.getBoolean(Prefs.NIGHT_ON, false))
                 .put("extraDim", prefs.getBoolean(Prefs.NIGHT_EXTRA_DIM, true)).put("dimLevel", NightMode.dimLevel(activity))
                 .put("darkTheme", prefs.getBoolean(Prefs.NIGHT_DARK_THEME, false)))
             .put("oldApps", old)
@@ -444,7 +458,7 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                 val holds = remap.map(activity)
                 val keys = JSONArray()
                 remap.KEYS.forEach { code ->
-                    keys.put(JSONObject().put("code", code).put("name", remap.name(code))
+                    keys.put(JSONObject().put("code", code).put("name", remap.name(code)).put("cap", RemapRule.cap(code))
                         .put("hold", holds[code]?.let { JSONObject().put("id", it).put("label", remap.label(activity, it)) } ?: JSONObject.NULL))
                 }
                 JSONObject().put("on", remap.on(activity)).put("holdMillis", remap.holdMillis(activity)).put("keys", keys)

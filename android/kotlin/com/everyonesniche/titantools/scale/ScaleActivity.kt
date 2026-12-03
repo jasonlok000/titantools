@@ -39,7 +39,7 @@ class ScaleActivity : Activity() {
             return
         }
         if (!Prefs.on(this, Prefs.SCALE_ON)) {
-            complete("Switch layout is off. Turn it on in TitanTools.")
+            complete("Phone or tablet layout is off. Add it under Hold a key in TitanTools first.")
             return
         }
         if (Shizuku.running()) start()

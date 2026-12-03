@@ -31,8 +31,8 @@ class TriggerActivity : Activity() {
         const val EXTRA_ENTRY = "entry"
 
         /** The one-press actions, by the names the helper apps and shortcuts use, and their labels. */
-        val ACTIONS = linkedMapOf("layout" to "Switch layout", "rotate" to "Rotate", "flashlight" to "Flashlight",
-            "night" to "Night mode", "playpause" to "Play/Pause", "kill" to "Kill app")
+        val ACTIONS = linkedMapOf("layout" to "Phone or tablet layout", "rotate" to "Rotate the screen",
+            "flashlight" to "Flashlight", "night" to "Night mode", "playpause" to "Play or pause", "kill" to "Close the app you're in")
 
         fun target(context: Context, intent: Intent): Intent? = when (intent.getStringExtra(EXTRA_ACTION)) {
             "layout" -> Intent(context, ScaleActivity::class.java)
