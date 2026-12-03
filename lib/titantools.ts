@@ -113,6 +113,42 @@ export const luxPercent = (lux: number) => Math.min(100, Math.max(0, Math.round(
 export const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
+/** The light's activity after its preset: what the keys light for. Null for the phone's own settings. */
+const presetActivity: Record<LightPreset, LightActivity | null> = {
+  night_typing: "typing", typing: "typing", dark_field: "field", always_dark: "screen", phone: null, custom: null,
+};
+
+export type CheckItem = { label: string; ok: boolean; why: string };
+
+/**
+ * The TitanKeys card (#14): each thing TitanTools and TitanKeys do together on this phone, working or with a short why not.
+ * The first unmet need is the why: not installed, not the keyboard, no link yet, then the tool's own switch.
+ */
+export function titanKeysChecklist(s: State): CheckItem[] {
+  const { installed, selected } = s.titanKeys;
+  const link = s.light.linkAlive;
+  const base = !installed ? "TitanKeys isn't installed" : !selected ? "TitanKeys isn't your keyboard" : null;
+  const noLink = base ?? (s.light.linkSeen ? "Type something to link up again" : "Type something to link up");
+  const lightFor = s.light.preset === "custom" ? s.light.activity : presetActivity[s.light.preset];
+  const item = (label: string, why: string | null): CheckItem => ({ label, ok: why === null, why: why ?? "" });
+  return [
+    item("TitanKeys installed", installed ? null : "Not installed"),
+    item("TitanKeys is your keyboard", !installed ? "Not installed" : selected ? null : "Pick it in TitanKeys' setup"),
+    item("TitanKeys talks to TitanTools", link && !base ? null : noLink),
+    item("Key light follows your typing",
+      !s.light.on ? "Keyboard light is off"
+        : s.light.preset === "phone" ? "Set to Phone's own"
+        : lightFor === "screen" ? "Set to light whenever the screen is on"
+        : !link || base ? noLink : null),
+    item("Keys for actions wait while you type",
+      !s.remap.on ? "Keys for actions is off"
+        : !s.remap.service ? "Turn it on in Accessibility"
+        : !link || base ? noLink : null),
+    item("Hold Symbols leaves holds to TitanKeys",
+      !s.hold.on ? "Hold Symbols is off" : base ?? null),
+  ];
+}
+
 /** How many of the Shortcuts are on, for the home card. */
 export const shortcutsOn = (s: State) => [s.scale.on, s.rotation.on, s.flash.on, s.night.on, s.play.on, s.kill.on].filter(Boolean).length + s.widgets.length;
 

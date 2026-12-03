@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Field, Screen, Section, Toggle, useSnapshot } from "ink";
-import { open, openUpdate, presetName, ready, seenWhatsNew, set, shortcutsOn, shizukuStopped, state, uninstall } from "../lib/titantools";
+import { open, openUpdate, presetName, ready, seenWhatsNew, set, shortcutsOn, shizukuStopped, state, titanKeysChecklist, uninstall } from "../lib/titantools";
 import { whatsNew } from "../lib/whatsnew";
 import { Note } from "../lib/note";
 
@@ -62,22 +62,11 @@ export default function Home() {
     </Section>}
 
     <Section title="TitanKeys">
-      {s.titanKeys.installed && s.titanKeys.selected && s.light.linkAlive
-        ? <>
-          <Note>Working with TitanKeys. TitanKeys tells TitanTools when you're typing, so the key light can come on only then, and hold-a-letter actions don't fire while you type.</Note>
-          <Field label="Open TitanKeys" onPress={() => void open("titanKeysApp")}>{""}</Field>
-        </>
-        : s.titanKeys.installed
-        ? <>
-          <Note>{s.titanKeys.selected
-            ? "Waiting for TitanKeys. Type something with TitanKeys and the two link up."
-            : "TitanKeys isn't your keyboard. Make it your keyboard in TitanKeys' setup, and the key light can come on only while you type, and hold-a-letter actions don't fire while you type."}</Note>
-          {!s.titanKeys.selected && <Field label="Open TitanKeys" onPress={() => void open("titanKeysApp")}>{""}</Field>}
-        </>
-        : <>
-          <Note>TitanKeys isn't installed. A keyboard made for the Titan 2 Elite. With it, the key light can come on only while you type, and hold-a-letter actions don't fire while you type.</Note>
-          <Field label="Get it on Google Play" onPress={() => void open("titanKeysPage")}>{""}</Field>
-        </>}
+      <Note>What works together with TitanKeys, a keyboard made for the Titan 2 Elite, on this phone.</Note>
+      {titanKeysChecklist(s).map(item => <Field key={item.label} label={item.label}>{item.ok ? "✓" : item.why}</Field>)}
+      {s.titanKeys.installed
+        ? <Field label="Open TitanKeys" onPress={() => void open("titanKeysApp")}>{""}</Field>
+        : <Field label="Get it on Google Play" onPress={() => void open("titanKeysPage")}>{""}</Field>}
     </Section>
     <Section title="Updates">
       <Toggle label="Check for updates" subtitle="Every 3 hours, and whenever you open TitanTools. While a new version is out, you get one notification a day."
