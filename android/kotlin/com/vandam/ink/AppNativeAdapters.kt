@@ -202,6 +202,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "open" -> open(data.getString("target"))
             "uninstall" -> uninstall(data.getString("packageName"))
             "installHelper" -> HelperApps.install(activity, data.getString("packageName"))
+            // An action page's "Android shortcut" (#13): the launcher asks where to put it.
+            "pinShortcut" -> com.everyonesniche.titantools.quick.CreateShortcutActivity.pin(activity, data.getString("action"),
+                data.optString("entry").ifEmpty { null }, data.getString("label"))
             // The new widget button's page was opened (#11): don't open it again.
             "widgetAddedSeen" -> Prefs.of(activity).edit().remove(Prefs.WIDGET_ADDED).commit()
             "widgetSlot" -> {
@@ -299,6 +302,9 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
             "aboutPhone" -> Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
             "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             "appInfo" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
+            // Permissions (#13): Do Not Disturb access and Modify system settings, for the phone actions.
+            "dndAccess" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            "writeSettings" -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${activity.packageName}"))
             "shortcutKeys" -> shortcutKeys()
             "scaleNow" -> Intent(activity, ScaleActivity::class.java)
             "widgetSetup" -> Intent(activity, WidgetSetupActivity::class.java)
@@ -444,6 +450,10 @@ private class TitanToolsAdapter(private val activity: MainActivity) : NativeAdap
                 JSONObject().put("on", remap.on(activity)).put("holdMillis", remap.holdMillis(activity)).put("keys", keys)
                     .put("service", accessibility).put("shizuku", ready)
             })
+            // Permissions (#13): the two the phone actions ask for the first time they run.
+            .put("permissions", JSONObject()
+                .put("dnd", activity.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted)
+                .put("writeSettings", Settings.System.canWrite(activity)))
             .put("titanKeys", JSONObject().put("installed", Installed.has(activity, Installed.TITANKEYS))
                 .put("selected", HoldPause.pausedFor(defaultIme)))
     }

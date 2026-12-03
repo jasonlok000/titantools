@@ -45,6 +45,8 @@ export type State = {
   updates: { on: boolean; available: string | null; whatsNew: number };
   /** Keys for actions: on or off, the hold time, every key with its hold and double press actions, Accessibility and Shizuku. */
   remap: { on: boolean; holdMillis: number; keys: RemapKey[]; service: boolean; shizuku: boolean };
+  /** Do Not Disturb access and Modify system settings, which some phone actions ask for (#13). */
+  permissions: { dnd: boolean; writeSettings: boolean };
 };
 
 /** The settings the screens can change, by their native names (Prefs.kt). */
@@ -58,7 +60,7 @@ export type Setting =
 /** The pages setup and the cards open. */
 export type Page =
   | "shizukuStore" | "shizukuApp" | "developerOptions" | "aboutPhone" | "accessibility" | "appInfo" | "shortcutKeys"
-  | "titanKeysPage" | "titanKeysApp" | "scaleNow";
+  | "titanKeysPage" | "titanKeysApp" | "scaleNow" | "dndAccess" | "writeSettings";
 
 const native = (operation: string, payload: object = {}) => callNative("titantools", operation, payload);
 
@@ -76,6 +78,8 @@ export async function set(key: Setting, value: boolean | number | string) {
 }
 
 export const open = (target: Page) => native("open", { target });
+/** Asks the home screen to add a shortcut for an action ("rotate", "set:dnd", or "widget" with a widget button's [entry]). */
+export const pinShortcut = (action: string, label: string, entry?: string) => native("pinShortcut", { action, label, entry: entry ?? "" });
 /** The native pop-up with a slider: brightness, or the dark room level. */
 export const openSlider = (kind: "level" | "dark" | "dim") => native("lightSlider", { kind });
 /** Sets key [code]'s hold action, or clears it with "". */

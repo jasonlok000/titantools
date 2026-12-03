@@ -1,6 +1,7 @@
 package com.everyonesniche.titantools.quick
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Color
@@ -42,16 +43,26 @@ class CreateShortcutActivity : Activity() {
     }
 
     private fun done(action: String, entry: String?, label: String, icon: Int) {
-        val info = ShortcutInfo.Builder(this, "titantools-$action-${entry ?: "main"}")
-            .setShortLabel(label)
-            .setIcon(Icon.createWithResource(this, icon))
-            .setIntent(TriggerActivity.shortcutIntent(this, action, entry))
-            .build()
-        setResult(RESULT_OK, getSystemService(ShortcutManager::class.java).createShortcutResultIntent(info))
+        setResult(RESULT_OK, getSystemService(ShortcutManager::class.java).createShortcutResultIntent(info(this, action, entry, label, icon)))
         finish()
     }
 
     companion object {
+        private fun info(context: Context, action: String, entry: String?, label: String, icon: Int): ShortcutInfo =
+            ShortcutInfo.Builder(context, "titantools-$action-${entry ?: "main"}")
+                .setShortLabel(label)
+                .setIcon(Icon.createWithResource(context, icon))
+                .setIntent(TriggerActivity.shortcutIntent(context, action, entry))
+                .build()
+
+        /** Asks the launcher to add a shortcut for [action] (or widget button [entry]) to the home screen (#13). */
+        fun pin(context: Context, action: String, entry: String?, label: String) {
+            val icon = ICONS[action] ?: if (action == "widget") R.mipmap.widget_icon else R.mipmap.ic_launcher
+            val shortcuts = context.getSystemService(ShortcutManager::class.java)
+            if (!shortcuts.isRequestPinShortcutSupported) throw IllegalStateException("Your home screen doesn't take shortcuts from apps.")
+            shortcuts.requestPinShortcut(info(context, action, entry, label, icon), null)
+        }
+
         private val ORANGE = Color.parseColor("#EF804E")
         private val CREAM = Color.parseColor("#FFF1E6")
         private val ICONS = mapOf("layout" to R.mipmap.scale_toggle_icon, "rotate" to R.mipmap.rotate_icon,
