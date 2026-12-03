@@ -56,6 +56,31 @@ object Shell {
         return RemoteProcess.run(4_000, arrayOf("/system/bin/settings", "get", "secure", name)).out.trim().toIntOrNull()
     }
 
+    /**
+     * Night mode's three settings read in one shell, not three: each run through Shizuku starts a process, and Night mode
+     * took a noticeable moment to come on (owner, 2026-12-03). Null for one the phone doesn't have.
+     */
+    fun getNightSettings(): Map<String, Int?> {
+        val names = listOf("night_display_activated", "reduce_bright_colors_activated", "reduce_bright_colors_level")
+        val script = names.joinToString("; ") { "/system/bin/settings get secure $it" }
+        val lines = RemoteProcess.run(5_000, arrayOf("/system/bin/sh", "-c", script)).out.lines().map { it.trim() }
+        return names.withIndex().associate { (i, name) -> name to lines.getOrNull(i)?.toIntOrNull() }
+    }
+
+    /**
+     * Night mode's writes, and the dark theme if [night] isn't null, in one shell. Each write is checked as [putSecure]
+     * checks it, so only those three settings and whole numbers go in.
+     */
+    fun putNightSettings(writes: List<Pair<String, Int>>, night: Boolean?) {
+        val parts = writes.map { (name, value) ->
+            require((name in listOf("night_display_activated", "reduce_bright_colors_activated") && value in 0..1) ||
+                (name == "reduce_bright_colors_level" && value in 0..100)) { "Not a night mode setting" }
+            "/system/bin/settings put secure $name $value"
+        } + listOfNotNull(night?.let { "/system/bin/cmd uimode night ${if (it) "yes" else "no"}" })
+        if (parts.isEmpty()) return
+        RemoteProcess.run(8_000, arrayOf("/system/bin/sh", "-c", parts.joinToString("; ")))
+    }
+
     /** Night mode's dark theme: "yes" or "no". */
     fun uiNight(on: Boolean) {
         RemoteProcess.run(5_000, arrayOf("/system/bin/cmd", "uimode", "night", if (on) "yes" else "no"))

@@ -60,15 +60,15 @@ object NightMode {
 
     private fun turnOn(context: Context): Boolean = try {
         val options = options(context)
-        // The phone's values from just before, to put back on the next press.
+        // The phone's values from just before, to put back on the next press: read in one shell, written in one shell.
+        val now = Shell.getNightSettings()
         Prefs.of(context).edit().putBoolean(Prefs.NIGHT_SAVED, true)
-            .putInt(Prefs.NIGHT_SAVED_LIGHT, Shell.getSecure(NightRule.NIGHT_LIGHT) ?: -1)
-            .putInt(Prefs.NIGHT_SAVED_DIM, Shell.getSecure(NightRule.EXTRA_DIM) ?: -1)
-            .putInt(Prefs.NIGHT_SAVED_LEVEL, Shell.getSecure(NightRule.DIM_LEVEL) ?: -1)
+            .putInt(Prefs.NIGHT_SAVED_LIGHT, now[NightRule.NIGHT_LIGHT] ?: -1)
+            .putInt(Prefs.NIGHT_SAVED_DIM, now[NightRule.EXTRA_DIM] ?: -1)
+            .putInt(Prefs.NIGHT_SAVED_LEVEL, now[NightRule.DIM_LEVEL] ?: -1)
             .putBoolean(Prefs.NIGHT_SAVED_THEME, themeDark(context))
             .putBoolean(Prefs.NIGHT_USED_THEME, options.darkTheme).commit()
-        for ((name, value) in NightRule.onWrites(options)) Shell.putSecure(name, value)
-        if (options.darkTheme) Shell.uiNight(true)
+        Shell.putNightSettings(NightRule.onWrites(options), if (options.darkTheme) true else null)
         Prefs.of(context).edit().putBoolean(Prefs.NIGHT_ACTIVE, true).commit()
         true
     } catch (error: Exception) {
@@ -83,8 +83,7 @@ object NightMode {
             val saved = NightRule.Saved(prefs.getInt(Prefs.NIGHT_SAVED_LIGHT, -1).takeIf { it >= 0 },
                 prefs.getInt(Prefs.NIGHT_SAVED_DIM, -1).takeIf { it >= 0 }, prefs.getInt(Prefs.NIGHT_SAVED_LEVEL, -1).takeIf { it >= 0 },
                 prefs.getBoolean(Prefs.NIGHT_SAVED_THEME, false))
-            for ((name, value) in NightRule.offWrites(saved)) Shell.putSecure(name, value)
-            NightRule.offTheme(saved, prefs.getBoolean(Prefs.NIGHT_USED_THEME, false))?.let(Shell::uiNight)
+            Shell.putNightSettings(NightRule.offWrites(saved), NightRule.offTheme(saved, prefs.getBoolean(Prefs.NIGHT_USED_THEME, false)))
         }
         prefs.edit().putBoolean(Prefs.NIGHT_ACTIVE, false).putBoolean(Prefs.NIGHT_SAVED, false).commit()
         true
