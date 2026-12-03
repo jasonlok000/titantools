@@ -9,7 +9,8 @@ const notes: Record<number, string[]> = {
     "Holds stay TitanKeys' while its window is open, so exact typing in terminals works as it should.",
     "Keyboard light: steadier when the room is in between, and it no longer stays off saying the screen is off while it's on.",
     "Adding a widget button opens its page. Each action's little TT app shows up once you turn that action on.",
-    "Setup says which tools need Shizuku and which don't, so you can skip it.",
+    "A simpler layout: Keyboard, Actions and Permissions. Each action's page shows every way to start it, and Permissions says which tools need what, so you can skip what you don't use.",
+    "The TitanKeys card shows which features work together with TitanKeys on this phone.",
   ],
   42: [
     "Clearer words all through TitanTools.",

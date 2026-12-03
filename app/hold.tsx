@@ -1,30 +1,27 @@
-import { Field, Screen, Section, SettingsChoices, Toggle, useSnapshot } from "ink";
-import { open, set, state } from "../lib/titantools";
+import { Screen, Section, SettingsChoices, Toggle, useSnapshot } from "ink";
+import { ready, set, state } from "../lib/titantools";
+import { Needs } from "../lib/actions";
 import { Note } from "../lib/note";
 
-const times = [
-  { value: "300", label: "Short" },
-  { value: "400", label: "Medium" },
-  { value: "500", label: "Long" },
-  { value: "700", label: "Longer" },
-];
+/** Hold times in seconds, like Keys for actions' (#13). */
+const times = [300, 400, 500, 700].map(t => ({ value: String(t), label: `${t / 1000} seconds` }));
 
 export default function Hold() {
   const result = useSnapshot(state);
   if (result.status !== "ready") return <Screen title="Hold Symbols" />;
-  const { hold, titanKeys } = result.data;
+  const s = result.data;
+  const { hold, titanKeys } = s;
   return <Screen title="Hold Symbols" subtitle="Hold a letter to type the symbol printed on it. Tap it for the letter.">
     {titanKeys.selected && <Note>TitanKeys is your keyboard, and it does holds itself, so this waits. It comes back when you switch keyboards.</Note>}
-    <Section title="Accessibility">
-      <Note>Hold Symbols needs Accessibility, to see the letter you hold, and Shizuku, to type the symbol. Accessibility sees key presses only, never what's on the screen, and keeps nothing.</Note>
-      <Field label="Turn on in Accessibility" onPress={() => void open("accessibility")}>{hold.accessibility ? "On" : "Off"}</Field>
-      {!hold.accessibility && <>
-        <Note>Find TitanTools: Hold Symbols in the list and turn it on. Android says it's restricted? Open App info, tap ⋮, pick Allow restricted settings, then try again.</Note>
-        <Field label="Open App info" onPress={() => void open("appInfo")}>{""}</Field>
-      </>}
+    <Section title="Hold Symbols">
+      <Toggle label="On" subtitle={hold.status} value={hold.on} onChange={on => void set("hold_on", on)} />
+      <Note>It needs Accessibility, to see the letter you hold, and Shizuku, to type the symbol.</Note>
+      {!hold.accessibility && <Needs what="Accessibility" />}
+      {!ready(s) && <Needs what="Shizuku" />}
     </Section>
-    <Section title="Hold time">
+    <Section title="Hold for">
       <SettingsChoices value={String(hold.millis)} options={times} onChange={value => void set("hold_millis", Number(value))} />
+      <Note>How long to hold a letter before its symbol goes in.</Note>
     </Section>
     <Section title="More">
       <Toggle label="Buzz when a symbol goes in" value={hold.vibrate} onChange={on => void set("hold_vibrate", on)} />

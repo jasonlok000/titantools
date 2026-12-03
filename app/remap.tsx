@@ -1,5 +1,6 @@
 import { Field, Screen, Section, SettingsChoices, Toggle, useSnapshot } from "ink";
-import { open, set, state } from "../lib/titantools";
+import { set, state } from "../lib/titantools";
+import { Needs } from "../lib/actions";
 import { Note } from "../lib/note";
 
 const holdTimes = [400, 500, 700, 1000];
@@ -18,7 +19,7 @@ export default function Remap() {
     subtitle="Hold a key to open an app or run an action. Only while you're not typing, and a quick press stays a quick press.">
     <Section title="Keys for actions">
       <Toggle label="Keys run their actions" value={remap.on} onChange={on => void set("remap_on", on)} />
-      {!remap.service && <Field label="Turn on TitanTools in Accessibility" onPress={() => void open("accessibility")}>To do</Field>}
+      {!remap.service && <Needs what="Accessibility" />}
       <Note>Accessibility lets TitanTools see which key you hold. It sees key presses only, never what's on the screen, and keeps nothing. In a text box, or while TitanKeys is open (exact typing too), keys are left alone.</Note>
       <Note>{remap.shizuku
         ? "With Shizuku, a key with an action waits until you let go, so a quick press still types as usual."
