@@ -12,12 +12,12 @@ export const step2Text = {
   pressAnother: "Press another key to change it",
   result: (key: string, action: string) => `Hold ${key} for ${action}`,
   taken: (key: string, taken: string, action: string) => `${key} ${taken} now. Confirm swaps it to ${action}.`,
-  /** A key Android keeps for itself (volume, Home, power), or the side button. Not F's wording yet. */
-  cantUse: (name: string) => `${name} can't hold a shortcut. Try a letter, Space or Back.`,
-  sideButton: "The side button is set in your phone's Shortcut keys. To start this from it, use Trigger it with other apps below.",
-  sideButtonNoHelper: "The side button is set in your phone's Shortcut keys, not here. Pick another key for this.",
-  /** Accessibility is off, so no key can be caught. Not F's wording yet. */
-  accessibilityOff: "Turn on TitanTools in Accessibility first, so it can catch the key, or pick it from the list.",
+  /** A key Android keeps for itself (volume, Home, power), or the side button. */
+  cantUse: (name: string) => `${name} can't do this one. Try a letter, Space or Back.`,
+  sideButton: "The side button lives in your phone's settings. To put this on it, see Trigger it with other apps below.",
+  sideButtonNoHelper: "The side button lives in your phone's settings, not here. Try another key.",
+  /** Accessibility is off, so no key can be caught. */
+  accessibilityOff: "Turn on TitanTools in Accessibility so it can hear your keys. Or pick one from the list.",
 
   showList: "Or pick from a list ›",
   hideList: "Hide the list ˄",
