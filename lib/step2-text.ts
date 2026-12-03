@@ -20,7 +20,7 @@ export const step2Text = {
   accessibilityOff: "Turn on TitanTools in Accessibility so it can hear your keys. Or pick one from the list.",
 
   showList: "Or pick from a list ›",
-  hideList: "Hide the list ˄",
+  hideList: "Hide the list",
 
   confirm: "Confirm",
 
