@@ -1,7 +1,7 @@
 name = "TitanTools"
 package = "com.everyonesniche.titantools"
-version = "1.2.0"
-version_code = 49
+version = "1.2.1"
+version_code = 50
 
 [signing]
 keystore = "signing/nightkeys-release.p12"

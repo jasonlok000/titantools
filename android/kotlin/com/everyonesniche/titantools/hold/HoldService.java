@@ -47,7 +47,9 @@ public final class HoldService extends AccessibilityService
     private boolean editorActive, editorPassword, screenUsable = true;
     private int threshold = Prefs.DEFAULT_HOLD_MILLIS;
     /** Hold a key for an action (KeyRemap): the settings, and the key being watched (-1 for none), by its saved code. */
-    private boolean remapOn, remapFired, remapSwallowed;
+    private boolean remapOn, remapFired, remapSwallowed, remapBlocked;
+    /** The dropped-tap notice was shown since Shizuku last ran: once is enough until it runs again. */
+    private boolean toldNoShizuku;
     private java.util.Map<Integer, String> remapMap = java.util.Collections.emptyMap();
     private int remapHold = KeyRemap.DEFAULT_HOLD, remapKey = -1;
     private long remapDownTime;
@@ -234,10 +236,15 @@ public final class HoldService extends AccessibilityService
      * TitanKeys' typing messages alone don't count: older TitanKeys sent one for every key, even in apps with no field.
      */
     private boolean typing() {
-        // A text field is connected: input started for a text class field (TYPE_NULL and fallback connections don't count).
-        // Any field you type into: text, number, phone or date (Hold Symbols itself stays text-only through editorActive).
-        boolean field = (lastInputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_NULL && input != null && input.getCurrentInputStarted();
-        return RemapRule.INSTANCE.typing(field, titanKeysSelected, com.everyonesniche.titantools.core.Link.INSTANCE.current(this));
+        return RemapRule.INSTANCE.typing(fieldConnected(), titanKeysSelected, com.everyonesniche.titantools.core.Link.INSTANCE.current(this));
+    }
+
+    /**
+     * A text field is connected: input started for a text class field (TYPE_NULL and fallback connections don't count).
+     * Any field you type into: text, number, phone or date (Hold Symbols itself stays text-only through editorActive).
+     */
+    private boolean fieldConnected() {
+        return (lastInputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_NULL && input != null && input.getCurrentInputStarted();
     }
 
     /** The facts behind a key action decision, for the log. Never which letter or number. */
@@ -266,8 +273,9 @@ public final class HoldService extends AccessibilityService
     /**
      * Keys for actions: hold a key for its action, only while you're not typing. A click is never changed.
      * With Shizuku the press is held back: the hold timer runs the action (and the release is taken), or on an earlier release
-     * the click is sent again (KeyInjector). Without Shizuku the press goes on to the app (it can't be sent later); the repeats
-     * are taken and the action runs at the hold time.
+     * the click is sent again (KeyInjector). Without Shizuku a click can't be sent later: with no text field (the home screen,
+     * most apps) the press is taken anyway, so a hold never types into a launcher's search and a quick tap of that key is lost;
+     * in a text field the press goes on to the app. Either way the repeats are taken and the action runs at the hold time.
      * Shift, Alt, Sym and fn (RemapRule.MODIFIERS) are only watched: every event of theirs goes on, so they work with other
      * keys as always, and held alone for the hold time the action runs as well. Another key going down ends the watch.
      * Returns whether to take the event, or null when it isn't one of these keys.
@@ -280,12 +288,22 @@ public final class HoldService extends AccessibilityService
             if (key != remapKey) return null;
             if (!remapFired && main.hasCallbacks(holdDue)) log("key hold timer cancelled", "released before " + remapHold + "ms");
             main.removeCallbacks(holdDue);
-            boolean fired = remapFired, swallowed = remapSwallowed;
+            boolean fired = remapFired, swallowed = remapSwallowed, blocked = remapBlocked;
             remapKey = -1;
             remapFired = false;
             remapSwallowed = false;
+            remapBlocked = false;
             if (watchOnly) return null;
             if (fired) return Boolean.TRUE;
+            if (blocked) {
+                log("key click dropped", "no Shizuku to send it again");
+                if (!toldNoShizuku) {
+                    toldNoShizuku = true;
+                    com.everyonesniche.titantools.core.Feedback.INSTANCE.say(this,
+                            "Start Shizuku first. Until then, a quick tap of this key does nothing.", 0, true);
+                }
+                return Boolean.TRUE;
+            }
             if (!swallowed) return null;
             boolean sent = KeyInjector.INSTANCE.press(e.getKeyCode(), 0);
             log("key click sent again", sent ? "ok" : "FAILED");
@@ -295,6 +313,7 @@ public final class HoldService extends AccessibilityService
             remapKey = -1;
             remapFired = false;
             remapSwallowed = false;
+            remapBlocked = false;
             String hold = remapMap.get(key);
             if (!remapOn || hold == null) return null;
             String why = RemapRule.INSTANCE.combined(key, KeyEvent.normalizeMetaState(e.getMetaState())) ? "a modifier is down"
@@ -315,7 +334,15 @@ public final class HoldService extends AccessibilityService
             // Back always goes straight through: never held back, so a plain Back is exactly as it was.
             if (key != KeyRemap.BACK && KeyInjector.INSTANCE.ready()) {
                 remapSwallowed = true;
+                toldNoShizuku = false;
                 log("key held back", facts(key, e));
+                return Boolean.TRUE;
+            }
+            // No Shizuku and no text field: take the press so it can't reach the app (a launcher's type-to-search opening
+            // on the held letter); a quick tap of this key is lost until Shizuku runs again.
+            if (key != KeyRemap.BACK && !fieldConnected()) {
+                remapBlocked = true;
+                log("key held back (no Shizuku, no field)", facts(key, e));
                 return Boolean.TRUE;
             }
             log("key let through (no Shizuku)", facts(key, e));

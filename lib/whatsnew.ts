@@ -3,6 +3,9 @@
  * own shows the newest entry at or below it. Add one for every build handed out.
  */
 const notes: Record<number, string[]> = {
+  50: [
+    "Hold a key no longer types into the home screen's search while Shizuku is off. Until you start Shizuku again, a quick tap of a key with an action does nothing outside text boxes.",
+  ],
   49: [
     "Hold a key is simpler: add a shortcut, then press the key you want.",
     "Hold Space, Enter, Backspace, Shift, Alt, Sym, fn, Back or Square too, not just letters.",
